@@ -1,0 +1,6 @@
+{
+  "note": "表示する会社の一覧。data/companies/<会社>/<決算期>/ を足したら、ここに1行足す",
+  "companies": [
+    "imperial-hotel/2026-03"
+  ]
+}

@@ -3,127 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>会計ドリル（モック）</title>
+<title>会計ドリル</title>
+<meta name="description" content="実物の決算書を読む練習と、財務3表の取引ドリル">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="mock/common.css">
-<style>
-  .hero p { max-width: 760px; }
-  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .mode { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .12s; }
-  .mode:hover { transform: translateY(-2px); }
-  .mode .no { font-size: .8rem; color: var(--accent); font-weight: 700; }
-  .mode h2 { margin: 2px 0 6px; }
-  .mode p { font-size: .88rem; color: var(--ink-2); flex: 1; }
-  .mode .go { font-size: .85rem; font-weight: 700; color: var(--link); }
-  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .theme-card { border: 2px solid var(--line); cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
-  .theme-card[aria-pressed="true"] { border-color: var(--accent); }
-  .swatches { display: flex; gap: 6px; margin: 8px 0; }
-  .swatches span { width: 34px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); }
-  .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .pack h3 { margin-bottom: 4px; }
-  .pack.empty { border-style: dashed; background: transparent; box-shadow: none; color: var(--ink-2); display: flex; align-items: center; justify-content: center; text-align: center; }
-  pre.code { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: .78rem; overflow-x: auto; margin: 8px 0 0; line-height: 1.5; }
-  @media (max-width: 1000px) { .modes { grid-template-columns: 1fr 1fr; } .packs { grid-template-columns: 1fr; } }
-  @media (max-width: 600px) { .modes, .themes { grid-template-columns: 1fr; } }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
 </head>
-<body data-page="top" data-root="./">
-<script src="mock/common.js"></script>
-
-<main class="page narrow stack">
-  <section class="hero">
-    <h1>財務3表（PL・BS・CS）を手で動かして覚える</h1>
-    <p>『新版 財務3表一体理解法』のザ・ジャパン18取引を中心にした練習アプリの<b>見本画面</b>。4つのモードを見て、入れるものと順番を決める。右上で見た目をA／Bに切り替えられる（全ページ共通）。</p>
-  </section>
-
-  <section class="modes">
-    <a class="card mode" href="mock/drill.html">
-      <span class="no">モード①</span><h2>取引ドリル</h2>
-      <p>取引を1つ出し、PL・BS・直接法CS・間接法CSの全項目の表に書き込む。動いた数字はオレンジ、5つのつながり（A〜E）は矢印で確認。通し（①→⑱）と単発（ランダム）。</p>
-      <span class="go">見本を開く →</span>
-    </a>
-    <a class="card mode" href="mock/quiz.html">
-      <span class="no">モード②</span><h2>クイズ</h2>
-      <p>「PLは動く？」「CSの区分は？」「8パターンのどれ？」などの4択。まちがえた問題は1→3→7→14→30日の間隔で再出題。</p>
-      <span class="go">見本を開く →</span>
-    </a>
-    <a class="card mode" href="mock/visualize.html">
-      <span class="no">モード③</span><h2>決算を図にする</h2>
-      <p>実在企業のPL・BSの数字を入れると比例図と収益性・安全性・ROE、CSの8パターン判定を出す（附章の応用）。見本はSUBARUとマツダ。</p>
-      <span class="go">見本を開く →</span>
-    </a>
-    <a class="card mode" href="mock/stats.html">
-      <span class="no">モード④</span><h2>学習記録</h2>
-      <p>正答率、取引×表ごとのまちがい率、苦手な欄、学習カレンダー。記録はブラウザ内に保存し、JSONで書き出し・読み込みできる。</p>
-      <span class="go">見本を開く →</span>
-    </a>
-  </section>
-
-  <section>
-    <h2>見た目の2案</h2>
-    <div class="themes">
-      <button class="card theme-card" type="button" data-pick="a">
-        <h3>A　ノート</h3>
-        <div class="swatches"><span style="background:#f4efe4"></span><span style="background:#fffdf7"></span><span style="background:#2b2622"></span><span style="background:#e0661c"></span><span style="background:#2c5d8f"></span></div>
-        <p class="small muted" style="margin:0">紙のノートや本の表に近い、生成り色＋明朝の見出し。本の図表と見比べやすい。長時間でも目にやさしい明るい画面。</p>
-      </button>
-      <button class="card theme-card" type="button" data-pick="b">
-        <h3>B　ダッシュボード</h3>
-        <div class="swatches"><span style="background:#0f1622"></span><span style="background:#172131"></span><span style="background:#e6ecf3"></span><span style="background:#ff9a4d"></span><span style="background:#7cc4ff"></span></div>
-        <p class="small muted" style="margin:0">紺の暗い画面にカードを並べたアプリ風。数字とオレンジが浮き上がって見え、学習記録のグラフ映えがする。夜の学習向き。</p>
-      </button>
-    </div>
-    <p class="small muted" style="margin-top:8px">どちらかに決めても、もう一方を「ダークモード」として残すこともできる。</p>
-  </section>
-
-  <section>
-    <h2>問題パック（本ごとに足していく）</h2>
-    <div class="packs">
-      <div class="card pack">
-        <h3>新版 財務3表一体理解法</h3>
-        <p class="small muted" style="margin:0">國貞克則／朝日新書 2021</p>
-        <p class="small" style="margin:6px 0 0">取引ドリル18題・クイズ・CS 8パターン・比例図の見本（SUBARU／マツダ）</p>
-        <pre class="code">{
-  "id": "kunisada-zaimu3hyo",
-  "title": "新版 財務3表一体理解法",
-  "company": "ザ・ジャパン",
-  "transactions": [
-    { "no": 9, "title": "商品750万円分を買掛で仕入れる",
-      "changes": { "pl.pur": 750, "bs.ap": 750,
-                   "x.ap": 750 } }
-  ],
-  "quizzes": [ ... ]
-}</pre>
-      </div>
-      <div class="card pack empty"><div>＋ 次に読む本のパック<br><span class="small">JSONファイルを1つ足すとメニューに出る形にする</span></div></div>
-      <div class="card pack empty"><div>＋ さらに次の本<br><span class="small">取引ドリル型／クイズだけ、など本に合わせて</span></div></div>
-    </div>
-  </section>
-
-  <section class="decide">
-    <h3>見本を見たあとに決めること</h3>
-    <ul>
-      <li>入れるモードと優先順位（例：①取引ドリル → ④学習記録 → ②クイズ → ③決算を図に）</li>
-      <li>見た目はAかBか（片方をダークモードとして残すか）</li>
-      <li>各ページ下の「検討メモ」の項目（入力のしかた、出題形式など）</li>
-    </ul>
-  </section>
-</main>
-<script>
-  function syncPick() {
-    var t = document.documentElement.getAttribute("data-theme");
-    document.querySelectorAll(".theme-card").forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.pick === t)); });
-  }
-  document.querySelectorAll(".theme-card").forEach(function (c) {
-    c.addEventListener("click", function () {
-      document.querySelector('.theme-switch button[data-theme="' + c.dataset.pick + '"]').click();
-    });
-  });
-  document.addEventListener("themechange", syncPick);
-  syncPick();
-</script>
+<body>
+<header class="hdr" id="hdr"></header>
+<main id="app"></main>
+<noscript><p style="padding:24px">このアプリはJavaScriptを使います。</p></noscript>
+<script src="assets/app.js"></script>
 </body>
 </html>
