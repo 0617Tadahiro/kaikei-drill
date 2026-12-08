@@ -5,7 +5,7 @@
   var app = document.getElementById("app");
   var hdr = document.getElementById("hdr");
   var cache = {};
-  var S = { companies: null, pack: null, q: null, drill: null };
+  var S = { companies: null, packs: null, q: null, drill: null };
   var LAST_KEY = "kaikei-drill:last";
 
   // ---------- 小物 ----------
@@ -40,7 +40,6 @@
       throw new Error("not found");
     });
   }
-  function loadPack() { return getJSON("data/basic/the-japan.json").then(function (p) { S.pack = p; return p; }); }
   function tagline(e) {
     if (e.c.tagline) return e.c.tagline;
     var hs = (e.c.overview && e.c.overview.hotels) || [];
@@ -54,44 +53,27 @@
       h += '<nav class="tabs"><a href="#/" class="' + (o.tabs === "read" ? "on" : "") + '">決算書を読む</a><a href="#/basic" class="' + (o.tabs === "basic" ? "on" : "") + '">基礎トレーニング</a></nav>';
     }
     if (o.crumbs) h += '<div class="crumbs">' + o.crumbs.map(function (c, i) {
-      var cls = i < o.crumbs.length - 1 && o.crumbs.length > 2 && i === 0 ? ' class="hide-sm"' : "";
-      return c[1] ? '<a href="' + c[1] + '"' + cls + ">" + esc(c[0]) + "</a>" : "<span" + cls + ">" + esc(c[0]) + "</span>";
+      var cls = i < o.crumbs.length - 1 && o.crumbs.length > 2 && i === 0 && !o.back ? ' class="hide-sm"' : "";
+      var inner = o.back && i === 0 ? "<b>" + esc(c[0]) + "</b>" : esc(c[0]);
+      return c[1] ? '<a href="' + c[1] + '"' + cls + ">" + inner + "</a>" : "<span" + cls + ">" + inner + "</span>";
     }).join("") + "</div>";
     if (o.prog) h += '<div class="prog"><div class="bar"><i style="width:' + (o.prog[0] / o.prog[1] * 100) + '%"></i></div><span>' + esc(o.prog[2]) + "</span></div>";
     h += '<span class="sp"></span>';
+    if (o.back) h += '<a class="btn light" href="#/basic">一覧へ</a>';
     if (o.home) h += '<a class="btn light" href="#/">ホーム</a>';
     hdr.innerHTML = h + "</div>";
   }
 
   // ---------- ホーム ----------
-  function viewHome(tab) {
-    header({ tabs: tab });
-    if (tab === "basic") {
-      return loadPack().then(function (p) {
-        app.innerHTML = '<div class="wrap"><h2 class="sec-title">取引ドリル</h2><p class="sec-sub">1つの取引で、PL・BS・CSのどこがいくら動くかを書き込む</p>' +
-          '<div class="card pack"><div class="cover">' + p.cover.map(esc).join("<br>") + '</div><div class="body"><h3>' + esc(p.title) + '</h3><p class="desc">' + esc(p.summary) + '</p><div class="chips">' +
-          p.transactions.map(function (t) { return '<a class="chip" href="#/drill/' + t.no + '">' + CIRCLED[t.no - 1] + esc(t.short) + "</a>"; }).join("") +
-          '</div></div><a class="btn primary lg" href="#/drill/1">はじめる</a></div></div>';
-      });
-    }
-    return Promise.all([loadCompanies(), loadPack()]).then(function (r) {
-      var list = r[0], last = readLast(), resume = "";
-      if (last && last.type === "read") {
-        var e = list.filter(function (x) { return x.path === last.path; })[0];
-        if (e) resume = resumeCard(e.c.logo, e.c.name + "（" + e.c.period + "）", "#/c/" + e.id + "/" + e.period + "/q/" + (last.n || 1));
-      } else if (last && last.type === "drill") {
-        resume = resumeCard(null, r[1].title + "　取引" + CIRCLED[(last.n || 1) - 1], "#/drill/" + (last.n || 1), r[1].cover);
-      }
+  function viewHome() {
+    header({ tabs: "read" });
+    return loadCompanies().then(function (list) {
       var cards = list.map(function (e) {
         return '<a class="card co-card" href="#/c/' + e.id + "/" + e.period + '"><div class="lg"><img src="' + esc(e.c.logo) + '" alt="' + esc(e.c.name) + '"></div><h3>' + esc(e.c.name) + "</h3><p>" + esc(e.c.period) + "・" + e.qs.length + "問</p><p>" + esc(tagline(e)) + "</p></a>";
       }).join("");
-      app.innerHTML = '<div class="wrap">' + resume + '<h2 class="sec-title">会社を選ぶ</h2><p class="sec-sub">会社の概略 → 実物の決算資料とその期の出来事 → 5問</p><div class="cards">' + cards + "</div>" +
+      app.innerHTML = '<div class="wrap"><h2 class="sec-title">会社を選ぶ</h2><p class="sec-sub">会社の概略 → 実物の決算資料とその期の出来事 → 5問</p><div class="cards">' + cards + "</div>" +
         '<p class="credit">ロゴ：' + list.map(function (e) { return esc(e.c.name); }).join("、") + "（各社公式サイト）</p></div>";
     });
-  }
-  function resumeCard(logo, title, href, cover) {
-    var pic = logo ? '<img src="' + esc(logo) + '" alt="">' : '<div class="cover" style="width:60px;height:80px;font-size:.7rem">' + (cover || []).map(esc).join("<br>") + "</div>";
-    return '<div class="card resume">' + pic + '<div><div class="k">続きから</div><div class="t">' + esc(title) + '</div></div><span class="sp"></span><a class="btn primary lg" href="' + href + '">再開する</a></div>';
   }
 
   // ---------- 会社の概略 ----------
@@ -350,34 +332,51 @@
     window.scrollTo(0, 0);
   }
 
-  // ---------- 取引ドリル ----------
-  var BASE_KEYS = ["sales", "cogs", "sgaO", "depE", "intE", "defA", "tax", "cash", "ar", "inv", "equip", "org", "ap", "stl", "taxp", "wh", "cap", "rev", "pur", "hr", "oth", "dint", "fa", "oinv", "borrow", "repay", "stock"];
-  function derive(b) {
-    var s = {};
-    s.sales = b.sales; s.cogs = b.cogs; s.gross = b.sales - b.cogs; s.sga = b.sgaO + b.depE; s.op = s.gross - s.sga;
-    s.nonop = b.intE + b.defA; s.ord = s.op - s.nonop; s.extra = 0; s.pti = s.ord - s.extra; s.tax = b.tax; s.ni = s.pti - b.tax;
-    ["cash", "ar", "inv", "equip", "org", "ap", "stl", "taxp", "wh", "cap", "rev", "pur", "hr", "oth", "dint", "fa", "oinv", "borrow", "repay", "stock"].forEach(function (k) { s[k] = b[k]; });
-    s.re = s.ni; s.ta = b.cash + b.ar + b.inv + b.equip + b.org; s.tl = b.ap + b.stl + b.taxp + b.wh + b.cap + s.re;
-    s.dsub = b.rev + b.pur + b.hr + b.oth; s.dop = s.dsub + b.dint; s.invcf = b.fa + b.oinv; s.fincf = b.borrow + b.repay + b.stock; s.end = s.dop + s.invcf + s.fincf;
-    s.ipti = s.pti; s.dep = b.depE; s.iint = b.intE; s.nonc = b.defA; s.arinc = -b.ar; s.invinc = -b.inv; s.apinc = b.ap; s.olinc = b.wh;
-    s.isub = s.ipti + s.dep + s.iint + s.nonc + s.arinc + s.invinc + s.apinc + s.olinc; s.iintp = b.dint; s.iop = s.isub + s.iintp;
-    Object.keys(s).forEach(function (k) { if (s[k] === 0) s[k] = 0; }); // -0 を 0 に
-    return s;
-  }
-  function states(pack) {
-    var b = {}; BASE_KEYS.forEach(function (k) { b[k] = 0; });
-    var out = [derive(b)];
-    pack.transactions.forEach(function (t) { Object.keys(t.changes).forEach(function (k) { b[k] += t.changes[k]; }); out.push(derive(b)); });
-    return out;
-  }
-  // 表の行：[キー, 項目名, 合計行か]
-  var TABLES = [
-    { id: "pl", name: "PL（損益計算書）", short: "PL", q: "PLはどう動く？", rows: [["sales", "売上高"], ["cogs", "売上原価"], ["gross", "売上総利益", 1], ["sga", "販売費及び一般管理費"], ["op", "営業利益", 1], ["nonop", "営業外費用"], ["ord", "経常利益", 1], ["extra", "特別利益・特別損失"], ["pti", "税引前当期純利益", 1], ["tax", "法人税等"], ["ni", "当期純利益", 1]] },
-    { id: "bs", name: "BS（貸借対照表）", short: "BS", q: "BSはどう動く？", rows: [["#", "資産の部"], ["cash", "現金及び預金"], ["ar", "売掛金"], ["inv", "商品"], ["equip", "工具器具備品"], ["org", "創立費"], ["ta", "資産合計", 1], ["#", "負債の部"], ["ap", "買掛金"], ["stl", "短期借入金"], ["taxp", "未払法人税等"], ["wh", "預り金"], ["#", "純資産の部"], ["cap", "資本金"], ["re", "繰越利益剰余金"], ["tl", "負債・純資産合計", 1]] },
-    { id: "dcf", name: "CS 直接法", short: "CS直接法", q: "CS（直接法）はどう動く？", rows: [["#", "営業活動"], ["rev", "営業収入"], ["pur", "商品の仕入支出"], ["hr", "人件費支出"], ["oth", "その他の営業支出"], ["dsub", "小計", 1], ["dint", "利息の支払額"], ["dop", "営業CF計", 1], ["#", "投資活動"], ["fa", "固定資産取得"], ["oinv", "その他の投資支出"], ["invcf", "投資CF計", 1], ["#", "財務活動"], ["borrow", "短期借入収入"], ["repay", "短期借入返済"], ["stock", "株式発行収入"], ["fincf", "財務CF計", 1], ["end", "現金期末残高", 1]] },
-    { id: "icf", name: "CS 間接法", short: "CS間接法", q: "CS（間接法）はどう動く？", rows: [["ipti", "税引前当期純利益", 1], ["dep", "減価償却費"], ["iint", "支払利息"], ["nonc", "その他非資金損"], ["arinc", "売上債権の増加"], ["invinc", "棚卸資産の増加"], ["apinc", "仕入債務の増加"], ["olinc", "その他負債の増加"], ["isub", "小計", 1], ["iintp", "利息の支払額"], ["iop", "営業CF計", 1]] }
-  ];
+  // ---------- 基礎トレーニング（取引ドリル） ----------
+  var Calc = window.DrillCalc;
+  var TNAME = { pl: "PL", bs: "BS", dcf: "CS 直接法", icf: "CS 間接法" };
   var LINK_BADGE = { ni: "A", re: "A", ta: "B", tl: "B", cash: "C", end: "C", pti: "D", ipti: "D", dop: "E", iop: "E" };
+  // 本の7つの手順（第2章1-③）
+  var STEPS = [
+    { t: "PLを書く", type: "table", tid: "pl" },
+    { t: "つながりA", sub: "当期純利益 → 繰越利益剰余金", type: "link", L: "A" },
+    { t: "BSを書く", sub: "つながりB：左右の合計が一致", type: "table", tid: "bs", L: "B" },
+    { t: "直接法CSを書く", type: "table", tid: "dcf" },
+    { t: "つながりC", sub: "CSの期末残高 ＝ BSの現金", type: "link", L: "C" },
+    { t: "つながりD", sub: "税引前当期純利益を間接法の一番上へ", type: "link", L: "D" },
+    { t: "間接法CSを書く", sub: "つながりE：営業CF計が一致", type: "table", tid: "icf", L: "E" }
+  ];
+  var BOOK_LINK = {
+    A: "第2章1-①：PLの当期純利益は、BSの純資産の部の繰越利益剰余金につながる（つながりA）。",
+    B: "第2章1-①：BSの左右の合計は一致する（つながりB）。",
+    C: "第2章1-①：直接法CSの一番下の現金残高は、BSの現金及び預金と一致する（つながりC）。",
+    D: "第2章1-①：間接法CSの一番上には、PLの税引前当期純利益が書き写される（つながりD）。",
+    E: "第2章1-①：間接法CSと直接法CSの営業活動によるCF計は一致する（つながりE）。"
+  };
+  var LINK_DEF = {
+    A: { lead: "PLの当期純利益が動いた分だけ、BSの繰越利益剰余金も動く。", from: ["PL", "当期純利益", "ni"], to: ["BS", "繰越利益剰余金", "re"], input: "re" },
+    C: { lead: "直接法CSの一番下の現金期末残高は、BSの現金及び預金と同じ数字になる。", from: ["CS 直接法", "現金期末残高", "end"], to: ["BS", "現金及び預金", "cash"] },
+    D: { lead: "PLの税引前当期純利益を、間接法CSの一番上に書き写す。", from: ["PL", "税引前当期純利益", "pti"], to: ["CS 間接法", "税引前当期純利益", "ipti"], input: "ipti" }
+  };
+
+  function loadPacks() {
+    if (S.packs) return Promise.resolve(S.packs);
+    return getJSON("data/basic/index.json").then(function (ix) {
+      return Promise.all(ix.packs.map(function (id) {
+        return getJSON("data/basic/" + id + ".json").then(function (p) { p._st = Calc.states(p); p._T = Calc.tables(p); return p; });
+      }));
+    }).then(function (list) { S.packs = list; return list; });
+  }
+  function findPack(id) {
+    return loadPacks().then(function (list) {
+      var p = list.filter(function (x) { return x.id === id; })[0];
+      if (!p) throw new Error("取引パックが見つからない：" + id);
+      return p;
+    });
+  }
+  function isSheet(p) { return (p.style || ((p.period || 1) > 1 ? "sheet" : "steps")) === "sheet"; }
+  function periodName(p) { return "第" + (p.period || 1) + "期"; }
+
   function parseNum(s) {
     if (s === undefined || s === null) return null;
     s = String(s).trim().replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 65248); }).replace(/[,，\s]/g, "");
@@ -387,93 +386,256 @@
     if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
     return (neg ? -1 : 1) * parseFloat(s);
   }
+  // 答え（空欄は「動かない」＝取引前の数字）
   function userVal(key, before) { var v = parseNum(S.drill.entries[key]); return v === null ? before[key] : v; }
+  function uvals(before) { var o = {}; Object.keys(before).forEach(function (k) { o[k] = userVal(k, before); }); return o; }
+  function tableKeys(pack) {
+    var ks = [];
+    ["pl", "bs", "dcf", "icf"].forEach(function (t) { pack._T[t].forEach(function (r) { if (r[0].charAt(0) !== "#") ks.push(r[0]); }); });
+    return ks;
+  }
+  function wrongKeys(ctx) { return tableKeys(ctx.pack).filter(function (k) { return userVal(k, ctx.before) !== ctx.after[k]; }); }
+  function tidyEntries() {
+    var e = S.drill.entries;
+    Object.keys(e).forEach(function (k) { var v = parseNum(e[k]); if (v !== null && !isNaN(v)) e[k] = fmt(v); });
+  }
+  function fmtU(v) { return isNaN(v) ? "？" : fmt(v); }
+  function fmtD(v) { return isNaN(v) ? "？" : v > 0 ? "+" + fmt(v) : fmt(v); }
 
-  function viewDrill(n, check) {
-    return loadPack().then(function (pack) {
+  // 一覧
+  function viewBasicHome() {
+    header({ tabs: "basic" });
+    return loadPacks().then(function (list) {
+      var rows = list.map(function (p, i) {
+        var st = p._st, f = st[st.length - 1], s0 = st[0], cont = (p.period || 1) > 1;
+        var stats = cont ? [["期首の現金", s0.cash], ["期首の総資産", s0.ta]] : [["当期純利益", f.ni], ["期末の総資産", f.ta]];
+        return '<div class="per"><div class="per-main"><h3 class="per-t">' + esc(p.title) + '<span class="tag' + (cont ? " r" : "") + '">' + (cont ? "本をもとにした続き" : "本の問題") + "</span></h3>" +
+          '<p class="per-s">' + esc(p.summary) + '</p><div class="per-chips">' +
+          p.transactions.map(function (t) { return '<a href="#/drill/' + p.id + "/" + t.no + '">' + CIRCLED[t.no - 1] + esc(t.short) + "</a>"; }).join("") +
+          '</div></div><div class="per-side"><div class="kv">' + stats.map(function (s) { return "<div>" + s[0] + " <b>" + fmt(s[1]) + "</b></div>"; }).join("") +
+          '</div><a class="btn lg' + (i === 0 ? " k" : "") + '" href="#/drill/' + p.id + '/1">はじめる →</a></div></div>';
+      }).join("");
+      var made = list.filter(function (p) { return (p.period || 1) > 1; }).map(periodName);
+      app.innerHTML = '<div class="wrap bt-home"><section class="box bt-main"><div class="lab">【基礎トレーニング】</div><h2 class="mh">取引を1つずつ、財務3表に書き込む</h2>' +
+        '<p class="lead">『新版 財務3表一体理解法』（國貞克則）の勉強法どおり、1つの取引でPL・BS・CSがどう動くかを、7つの手順の順に書き込んで確かめる。単位は万円。</p>' +
+        '<div class="pers">' + rows + "</div>" +
+        (made.length ? '<p class="note">' + made.join("・") + "は本にない問題。本の考え方に沿って作り、すべての取引で5つのつながりが合うことを確かめている。</p>" : "") +
+        "</section>" + stepsAside() + "</div>";
+    });
+  }
+  function stepList(cur) {
+    return '<ol class="stp">' + STEPS.map(function (s, i) {
+      var cls = cur === undefined ? "" : i === cur ? "on" : i < cur ? "dn" : "";
+      return '<li class="' + cls + '"' + (cur === undefined ? "" : ' data-step="' + i + '"') + "><i>" + (i + 1) + "</i><div>" + esc(s.t) + (s.sub ? "<small>" + esc(s.sub) + "</small>" : "") + "</div></li>";
+    }).join("") + "</ol>";
+  }
+  function stepsAside() {
+    return '<aside class="box bt-aside"><div class="lab">【7つの手順】<span class="sub">第2章1-③</span></div><p class="lead-s">どの取引も、この順番で考える。</p>' + stepList() +
+      '<p class="note">PL → BS → CS の順に書き、あいだで3表のつながりA〜Eを確かめる。</p></aside>';
+  }
+
+  function viewDrill(id, n, check) {
+    return findPack(id).then(function (pack) {
       var tx = pack.transactions[n - 1];
       if (!tx) { go("#/basic"); return; }
-      if (!S.drill || S.drill.n !== n) S.drill = { n: n, step: 0, entries: {}, checked: {}, hint: false, expl: false };
-      saveLast({ type: "drill", n: n });
-      var st = states(pack), before = st[n - 1], after = st[n];
-      header({ crumbs: [[pack.title, "#/basic"]], prog: [n, pack.transactions.length, "取引 " + n + " / " + pack.transactions.length], home: true });
-      if (check) renderCheck(pack, tx, before, after); else renderInput(pack, tx, before, after);
+      var key = id + "#" + n;
+      if (!S.drill || S.drill.key !== key) S.drill = { key: key, step: 0, entries: {}, checked: {}, hint: false, wrong: null, solved: false };
+      var crumbs = [[pack.title], ["取引" + CIRCLED[n - 1]]];
+      if (check && !isSheet(pack)) crumbs.push(["答え合わせ"]);
+      header({ crumbs: crumbs, back: true });
+      var ctx = { pack: pack, tx: tx, n: n, before: pack._st[n - 1], after: pack._st[n], last: n >= pack.transactions.length };
+      if (isSheet(pack)) renderSheet(ctx);
+      else if (check) renderCheck(ctx);
+      else renderStep(ctx);
     });
   }
-  function renderInput(pack, tx, before, after) {
-    var d = S.drill, T = TABLES[d.step];
-    var h = '<div class="wrap"><div class="drill"><div><section class="card tx-card"><div class="no">取引' + CIRCLED[tx.no - 1] + '</div><h1>' + esc(tx.title) + "</h1><p>" + esc(tx.text) + "</p>" +
-      '<button class="hint-btn" id="hintBtn">' + (d.hint ? "ヒントを閉じる" : "ヒントを見る") + "</button>" + (d.hint ? '<div class="hint">' + esc(tx.hint) + "</div>" : "") + "</section>" +
-      '<section class="card steps">' + TABLES.map(function (t, i) {
-        return '<div class="step' + (i === d.step ? " on" : "") + (d.checked[t.id] ? " done" : "") + '" data-step="' + i + '"><span class="c">' + (i + 1) + "</span>" + esc(t.name) + "</div>";
-      }).join("") + "</section></div>";
-    h += '<section class="card st-card"><h2>ステップ' + (d.step + 1) + "　" + esc(T.q) + '</h2><p class="sub">動く項目にだけ、取引のあとの金額を入れる（単位：' + esc(pack.unit) + '）</p>' +
-      '<table class="in-table"><thead><tr><th>項目</th><th class="num">取引前</th><th class="num">取引後</th></tr></thead><tbody>' +
-      T.rows.map(function (r) {
-        if (r[0] === "#") return '<tr class="grp"><td colspan="3">' + esc(r[1]) + "</td></tr>";
-        var k = r[0], v = d.entries[k] || "", cls = v ? "filled" : "", ansNote = "";
-        if (d.checked[T.id]) {
-          var ok = userVal(k, before) === after[k];
-          cls = ok ? (v ? "ok" : "") : "ng";
-          if (!ok) ansNote = '<span class="ans">正解：' + (after[k] === before[k] ? "動かない（空欄）" : fmt(after[k])) + "</span>";
-        }
-        return '<tr class="' + (r[2] ? "tot" : "") + '"><td>' + esc(r[1]) + '</td><td class="prev num">' + fmt(before[k]) + '</td><td class="in"><input inputmode="numeric" autocomplete="off" data-k="' + k + '" value="' + esc(v) + '" class="' + cls + '" aria-label="' + esc(r[1]) + 'の取引後">' + ansNote + "</td></tr>";
-      }).join("") + "</tbody></table>" +
-      '<div class="st-foot"><span class="faint small">空欄のままの行は「動かない」として答え合わせする。マイナスは△か−で入力</span><span class="sp"></span>' +
-      (d.step > 0 ? '<button class="btn" id="prev">← 戻る</button>' : "") +
-      '<button class="btn lg" id="chk">' + esc(T.short) + "だけ答え合わせ</button>" +
-      '<button class="btn primary lg" id="next">' + (d.step < 3 ? "次へ：" + esc(TABLES[d.step + 1].short) + " →" : "4表で答え合わせ →") + "</button></div></section></div></div>";
-    app.innerHTML = h;
-    app.querySelectorAll("input[data-k]").forEach(function (inp) {
-      inp.oninput = function () { d.entries[inp.dataset.k] = inp.value; inp.className = inp.value.trim() ? "filled" : ""; inp.parentNode.querySelector(".ans") && inp.parentNode.querySelector(".ans").remove(); };
+
+  // 入力つきの表
+  function inputTable(ctx, tid, o) {
+    o = o || {};
+    var d = S.drill, h = '<table class="tt' + (o.compact ? " u" : "") + '"><thead><tr><th>項目</th><th>取引前</th><th>取引後</th></tr></thead><tbody>';
+    ctx.pack._T[tid].forEach(function (r) {
+      var k = r[0];
+      if (k.charAt(0) === "#") { h += '<tr class="g' + k.slice(1) + '"><td colspan="3">' + esc(r[1]) + "</td></tr>"; return; }
+      var v = d.entries[k] || "", cls = "ib", ans = "";
+      if (o.ng && o.ng.indexOf(k) >= 0) cls += " ng";
+      else if (o.reveal) {
+        if (userVal(k, ctx.before) !== ctx.after[k]) {
+          cls += " ng";
+          ans = '<span class="ans">正解：' + (ctx.after[k] === ctx.before[k] ? "動かない（空欄）" : fmt(ctx.after[k])) + "</span>";
+        } else if (v) cls += " ok";
+      }
+      if (v) cls += " filled";
+      h += "<tr" + (r[2] ? ' class="tot"' : "") + "><td>" + esc(r[1]) + '</td><td class="n">' + fmt(ctx.before[k]) + '</td><td class="i"><input class="' + cls + '" inputmode="numeric" autocomplete="off" data-k="' + k + '" value="' + esc(v) + '"' + (o.readonly ? " readonly" : "") + ' aria-label="' + esc(r[1]) + 'の取引後">' + ans + "</td></tr>";
+    });
+    return h + "</tbody></table>";
+  }
+  function bindInputs(nextId, onChange) {
+    var all = Array.prototype.slice.call(app.querySelectorAll("input[data-k]"));
+    all.forEach(function (inp, i) {
+      inp.oninput = function () {
+        S.drill.entries[inp.dataset.k] = inp.value;
+        inp.classList.remove("ng", "ok");
+        inp.classList.toggle("filled", !!inp.value.trim());
+        var a = inp.parentNode.querySelector(".ans"); if (a) a.remove();
+        if (onChange) onChange(inp.dataset.k);
+      };
+      inp.onblur = function () {
+        var v = parseNum(inp.value);
+        if (v !== null && !isNaN(v)) { inp.value = fmt(v); S.drill.entries[inp.dataset.k] = inp.value; }
+      };
       inp.onkeydown = function (ev) {
-        if (ev.key === "Enter") {
-          var all = Array.prototype.slice.call(app.querySelectorAll("input[data-k]")), i = all.indexOf(inp);
-          if (all[i + 1]) all[i + 1].focus(); else document.getElementById("next").focus();
-        }
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        if (all[i + 1]) all[i + 1].focus();
+        else { var b = document.getElementById(nextId); if (b) b.focus(); }
       };
     });
-    document.getElementById("hintBtn").onclick = function () { d.hint = !d.hint; renderInput(pack, tx, before, after); };
-    app.querySelectorAll("[data-step]").forEach(function (el) { el.onclick = function () { d.step = +el.dataset.step; renderInput(pack, tx, before, after); }; });
-    document.getElementById("chk").onclick = function () { d.checked[T.id] = true; renderInput(pack, tx, before, after); };
-    var pv = document.getElementById("prev"); if (pv) pv.onclick = function () { d.step--; renderInput(pack, tx, before, after); };
-    document.getElementById("next").onclick = function () {
-      if (d.step < 3) { d.step++; renderInput(pack, tx, before, after); window.scrollTo(0, 0); }
-      else go("#/drill/" + tx.no + "/check");
-    };
-    var first = app.querySelector("input[data-k]"); if (first && !d.checked[T.id]) first.focus({ preventScroll: true });
   }
-  function renderCheck(pack, tx, before, after) {
-    var d = S.drill, wrong = 0;
-    function row(r) {
-      if (r[0] === "#") return '<div class="rhead">' + esc(r[1]) + "</div>";
-      var k = r[0], y = userVal(k, before), ok = y === after[k], moved = after[k] !== before[k];
-      if (!ok) wrong++;
-      var badge = LINK_BADGE[k] ? '<span class="bd">' + LINK_BADGE[k] + "</span>" : "";
-      var cls = "r" + (r[2] ? " tot" : "") + (!ok ? " bad" : moved ? " mv" : "");
-      return '<div class="' + cls + '"><span class="n">' + esc(r[1]) + "</span>" + badge + '<span class="v">' + (!ok ? '<span class="yours">' + (isNaN(y) ? "？" : fmt(y)) + "</span>" : "") + fmt(after[k]) + "</span></div>";
+  function txBox(ctx) {
+    var t = ctx.tx, d = S.drill;
+    return '<div class="lab">【取引' + CIRCLED[t.no - 1] + '】<span class="sub">' + periodName(ctx.pack) + "　" + t.no + " / " + ctx.pack.transactions.length + "</span></div>" +
+      '<h1 class="txh">' + esc(t.title) + '</h1><p class="txp">' + esc(t.text) + "</p>";
+  }
+  function bookBox(text) { return text ? '<section class="box"><div class="lab">【本で学んだこと】</div><p class="quote">' + esc(text) + "</p></section>" : ""; }
+
+  // 第1期：7つの手順
+  function renderStep(ctx) {
+    var d = S.drill, s = STEPS[d.step];
+    var left = '<section class="box">' + txBox(ctx) + '<button class="lnk" id="hintBtn">' + (d.hint ? "ヒントを閉じる" : "ヒントを見る") + "</button>" +
+      (d.hint ? '<p class="hint">' + esc(ctx.tx.hint) + "</p>" : "") + "</section>" +
+      '<section class="box"><div class="lab">【7つの手順】</div>' + stepList(d.step) + "</section>";
+    var right = s.type === "table" ? tableStep(ctx, s) : linkStep(ctx, s);
+    app.innerHTML = '<div class="wrap bt-step"><div class="bt-left">' + left + '</div><div class="bt-right">' + right + "</div></div>";
+    document.getElementById("hintBtn").onclick = function () { d.hint = !d.hint; renderStep(ctx); };
+    app.querySelectorAll("[data-step]").forEach(function (el) { el.onclick = function () { d.step = +el.dataset.step; renderStep(ctx); }; });
+    var pv = document.getElementById("prev"); if (pv) pv.onclick = function () { d.step--; renderStep(ctx); };
+    document.getElementById("chk").onclick = function () { tidyEntries(); d.checked[d.step] = true; renderStep(ctx); };
+    document.getElementById("next").onclick = function () {
+      tidyEntries();
+      if (d.step < STEPS.length - 1) { d.step++; renderStep(ctx); window.scrollTo(0, 0); }
+      else go("#/drill/" + ctx.pack.id + "/" + ctx.n + "/check");
+    };
+    if (s.type === "link" && LINK_DEF[s.L].input) {
+      bindInputs("chk", function (k) {
+        var el = document.getElementById("mv-" + k);
+        if (el) el.textContent = fmtD(userVal(k, ctx.before) - ctx.before[k]);
+      });
+    } else bindInputs("next");
+    if (!d.checked[d.step]) { var first = app.querySelector("input[data-k]"); if (first && window.innerWidth > 1000) first.focus({ preventScroll: true }); }
+  }
+  function stepHead(d, s, lead) {
+    return '<div class="sh"><span class="k">手順' + (d.step + 1) + "</span><b>" + esc(s.t) + "</b>" + (lead ? '<span class="sub">' + esc(lead) + "</span>" : "") + "</div>";
+  }
+  function stepFoot(d, chkLabel, note) {
+    var nx = d.step < STEPS.length - 1 ? "次へ：" + STEPS[d.step + 1].t + " →" : "4表で答え合わせ →";
+    return '<div class="foot"><span class="sub">' + esc(note || "") + '</span><span class="sp"></span>' + (d.step > 0 ? '<button class="btn" id="prev">← 戻る</button>' : "") +
+      '<button class="btn" id="chk">' + esc(chkLabel) + '</button><button class="btn k" id="next">' + esc(nx) + "</button></div>";
+  }
+  function tableStep(ctx, s) {
+    var d = S.drill, checked = !!d.checked[d.step];
+    var h = '<section class="box">' + stepHead(d, s, "動く行にだけ、取引のあとの金額を書く。空欄は「動かない」として答え合わせする") + inputTable(ctx, s.tid, { reveal: checked });
+    if (s.L) {
+      var u = uvals(ctx.before), pair = s.L === "B" ? [["資産合計", "ta"], ["負債・純資産合計", "tl"]] : [["間接法の営業CF計", "iop"], ["直接法の営業CF計", "dop"]];
+      var same = u[pair[0][1]] === u[pair[1][1]];
+      h += '<div class="lkline"><b class="bd">' + s.L + "</b>つながり" + s.L + "　" +
+        (checked ? pair[0][0] + " " + fmtU(u[pair[0][1]]) + "　" + pair[1][0] + " " + fmtU(u[pair[1][1]]) + '<span class="mk' + (same ? "" : " x") + '">' + (same ? "◯ 一致" : "✕ 一致しない") + "</span>"
+          : esc(s.sub.replace(/^つながり.：/, "")) + "（答え合わせで確かめる）") + "</div>";
     }
-    var pl = TABLES[0], bs = TABLES[1], dc = TABLES[2], ic = TABLES[3];
-    var split = bs.rows.findIndex(function (r) { return r[0] === "#" && r[1] === "負債の部"; });
-    var tablesHTML = '<div class="four">' +
-      '<section class="card"><h3>PL</h3><div class="rows">' + pl.rows.map(row).join("") + "</div></section>" +
-      '<section class="card"><h3>BS</h3><div class="bs-cols"><div class="rows">' + bs.rows.slice(0, split).map(row).join("") + '</div><div class="rows">' + bs.rows.slice(split).map(row).join("") + "</div></div></section>" +
-      '<section class="card"><h3>CS 直接法</h3><div class="rows">' + dc.rows.map(row).join("") + "</div></section>" +
-      '<section class="card"><h3>CS 間接法</h3><div class="rows">' + ic.rows.map(row).join("") + '</div><p class="faint small" style="margin-top:10px">投資CF・財務CFは直接法と同じ</p></section></div>';
-    var u = function (k) { return userVal(k, before); };
-    var links = [["A", "当期純利益＝繰越利益剰余金", u("ni") === u("re")], ["B", "BSの左右が一致", u("ta") === u("tl")], ["C", "現金＝CS期末残高", u("cash") === u("end")], ["D", "税引前利益→間接法の起点", u("pti") === u("ipti")], ["E", "直接法と間接法の営業CFが一致", u("dop") === u("iop")]];
-    var last = tx.no >= pack.transactions.length;
-    var h = '<div class="wrap"><section class="card res-head"><b class="big ' + (wrong ? "ng" : "ok") + '">' + (wrong ? wrong + "か所ちがう" : "全問正解") + '</b><div class="body"><div class="t">取引' + CIRCLED[tx.no - 1] + " " + esc(tx.title) + '</div><div class="s">動いた数字はオレンジ' + (wrong ? "、ちがう欄は赤（打ち消し線があなたの答え）" : "") + "。" + esc(tx.point) + "</div>" +
-      (d.expl ? '<div class="res-expl">' + esc(tx.text) + " " + esc(tx.hint) + "</div>" : "") + "</div>" +
-      '<button class="btn lg" id="expl">' + (d.expl ? "解説を閉じる" : "解説を読む") + "</button>" +
-      (wrong ? '<a class="btn lg" href="#/drill/' + tx.no + '" id="retry">入力にもどる</a>' : "") +
-      (last ? '<a class="btn primary lg" href="#/basic">おわり →</a>' : '<a class="btn primary lg" href="#/drill/' + (tx.no + 1) + '">次の取引へ →</a>') + "</section>" +
-      tablesHTML +
-      '<section class="card links"><b>5つのつながり</b>' + links.map(function (l) { return '<span><span class="bd">' + l[0] + "</span>" + esc(l[1]) + '<span class="ck' + (l[2] ? "" : " x") + '">' + (l[2] ? "✓" : "×") + "</span></span>"; }).join("") + "</section>" +
-      '<p class="credit">出典：' + esc(pack.book) + "の第2章のドリルをもとに作成</p></div>";
-    app.innerHTML = h;
-    document.getElementById("expl").onclick = function () { d.expl = !d.expl; renderCheck(pack, tx, before, after); };
-    var rt = document.getElementById("retry"); if (rt) rt.onclick = function () { d.step = 0; };
+    h += stepFoot(d, TNAME[s.tid] + "を答え合わせ", "マイナスは△か−で書く") + "</section>";
+    if (s.L) h += bookBox(BOOK_LINK[s.L]);
+    return h;
+  }
+  function linkStep(ctx, s) {
+    var d = S.drill, L = LINK_DEF[s.L], b = ctx.before, a = ctx.after, checked = !!d.checked[d.step];
+    function pbox(side) {
+      var k = side[2], isIn = L.input === k, y = userVal(k, b);
+      return '<div class="pb"><div class="hd">' + esc(side[0]) + "　" + esc(side[1]) + "</div>" +
+        '<div class="rw"><span>取引前</span><span>' + fmt(b[k]) + "</span></div>" +
+        (isIn ? '<div class="rw"><span>取引後</span><span><input class="ib wide' + (d.entries[k] ? " filled" : "") + '" inputmode="numeric" autocomplete="off" data-k="' + k + '" value="' + esc(d.entries[k] || "") + '" aria-label="' + esc(side[1]) + 'の取引後"></span></div>'
+          : '<div class="rw"><span>あなたの答え</span><b>' + fmtU(y) + "</b></div>") +
+        '<div class="rw"><span>動いた分</span><span id="mv-' + k + '">' + fmtD(y - b[k]) + "</span></div></div>";
+    }
+    var note = s.L === "A" ? (ctx.pack.opening && ctx.pack.opening.re ? "期首の繰越利益剰余金に、今期の当期純利益が足される。" : "第1期は期首の繰越利益剰余金が0なので、繰越利益剰余金は当期純利益とそのまま同じ数字になる。第2期からは前期からの繰り越しが加わる。")
+      : s.L === "C" ? "手順3（BS）と手順4（直接法CS）で書いた数字を並べている。合わないときは、どちらかに戻って直す。"
+        : "間接法は、この税引前当期純利益から出発して、現金の動かない分を足し引きし、営業CFを出す。";
+    var res = "";
+    if (checked) {
+      var f = L.from[2], t = L.to[2], uf = userVal(f, b), ut = userVal(t, b), ok;
+      if (L.input) {
+        ok = ut === a[t];
+        res = ok ? "◯ 合っている（" + L.to[1] + " " + fmt(a[t]) + "）" : "✕ ちがう。正解は " + fmt(a[t]) + (uf !== a[f] ? "。手順1のPL（" + L.from[1] + "）も見直す" : "");
+      } else {
+        ok = uf === a[f] && ut === a[t];
+        var bad = [];
+        if (ut !== a[t]) bad.push("BSの" + L.to[1] + "（手順3）");
+        if (uf !== a[f]) bad.push("直接法CSの" + L.from[1] + "（手順4）");
+        res = ok ? "◯ どちらも " + fmt(a[t]) + " で一致している" : "✕ " + bad.join("と") + "がちがう。正解はどちらも " + fmt(a[t]);
+      }
+      res = '<p class="res-line' + (ok ? "" : " x") + '">' + esc(res) + "</p>";
+    }
+    return '<section class="box">' + stepHead(d, s) + '<p class="big">' + esc(L.lead) + "</p>" +
+      '<div class="pair">' + pbox(L.from) + '<span class="arr">→</span>' + pbox(L.to) + "</div>" +
+      '<p class="memo">' + esc(note) + "</p>" + res + stepFoot(d, "確かめる") + "</section>" + bookBox(BOOK_LINK[s.L]);
+  }
+
+  // 第1期：4表で答え合わせ
+  function renderCheck(ctx) {
+    var b = ctx.before, a = ctx.after, u = uvals(b), wrong = 0;
+    function table(tid) {
+      return '<table class="tt mt">' + ctx.pack._T[tid].map(function (r) {
+        var k = r[0];
+        if (k.charAt(0) === "#") return '<tr class="g' + k.slice(1) + '"><td colspan="2">' + esc(r[1]) + "</td></tr>";
+        var ok = u[k] === a[k], moved = a[k] !== b[k];
+        if (!ok) wrong++;
+        var cls = [r[2] ? "tot" : "", moved ? "mv" : "", ok ? "" : "ng"].join(" ").trim();
+        return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + esc(r[1]) + (LINK_BADGE[k] ? '<span class="bd">' + LINK_BADGE[k] + "</span>" : "") + '</td><td class="v">' + (ok ? "" : "<s>" + fmtU(u[k]) + "</s>") + fmt(a[k]) + "</td></tr>";
+      }).join("") + "</table>";
+    }
+    var grid = '<div class="g4">' + ["pl", "bs", "dcf", "icf"].map(function (tid) { return '<section class="box tbx"><div class="lab">' + TNAME[tid] + "</div>" + table(tid) + "</section>"; }).join("") + "</div>";
+    var L = Calc.links(u, a);
+    var marks = '<div class="lr">' + "ABCDE".split("").map(function (k) { return '<span class="' + (L[k] ? "" : "x") + '"><b>' + k + "</b>" + (L[k] ? "◯" : "✕") + "</span>"; }).join("") + "</div>";
+    var next = ctx.last ? '<a class="btn k" href="#/basic">一覧へ →</a>' : '<a class="btn k" href="#/drill/' + ctx.pack.id + "/" + (ctx.n + 1) + '">次の取引へ →</a>';
+    app.innerHTML = '<div class="wrap bt-check"><section class="box ban"><div class="ban-main"><div class="lab">【取引' + CIRCLED[ctx.n - 1] + '】<span class="sub">' + esc(ctx.tx.title) + "</span></div>" +
+      '<div class="res"><span class="o">' + (wrong ? wrong + "行ちがう" : "◯ 全部正解") + '</span><span class="sub">' + (wrong ? "赤い行がちがうところ。消してある数字があなたの答え。" : "") + "色が付いた行はこの取引で動いた行</span></div></div>" + marks + "</section>" +
+      grid +
+      '<div class="cols2"><section class="box"><div class="lab">【この取引のポイント】</div><p class="ex">' + esc(ctx.tx.point) + "</p></section>" +
+      '<section class="box"><div class="lab">【本で学んだこと】</div>' + (ctx.tx.book ? '<p class="quote">' + esc(ctx.tx.book) + "</p>" : "") +
+      '<div class="foot"><span class="sp"></span><button class="btn" id="again">もう一度</button>' + next + "</div></section></div></div>";
+    document.getElementById("again").onclick = function () { S.drill = null; go("#/drill/" + ctx.pack.id + "/" + ctx.n); };
+  }
+
+  // 第2期：4つの表を1画面で
+  function renderSheet(ctx) {
+    var d = S.drill, t = ctx.tx, p = ctx.pack, side;
+    if (d.solved) {
+      side = '<div class="res"><span class="o">◯ 正解</span></div><p class="sub">5つのつながりもすべて合っている</p><div class="btns">' +
+        (ctx.last ? '<a class="btn k" href="#/basic">' + periodName(p) + "おわり　一覧へ →</a>" : '<a class="btn k" id="next" href="#/drill/' + p.id + "/" + (ctx.n + 1) + '">次の取引へ →</a>') + "</div>";
+    } else if (d.wrong) {
+      side = '<div class="res"><span class="o">' + d.wrong.length + '行ちがう</span></div><p class="sub">赤い欄を直して、もう一度答え合わせ</p><div class="btns"><button class="btn" id="hintBtn">' + (d.hint ? "ヒントを閉じる" : "ヒントを見る") + '</button><button class="btn k" id="chk">答え合わせ</button></div>';
+    } else {
+      side = '<p class="sub">動く行にだけ、取引のあとの金額を書く<br>空欄は「動かない」として答え合わせする</p><div class="btns"><button class="btn k" id="chk">答え合わせ</button></div>';
+    }
+    var extra = "";
+    if (ctx.n === 1 && p.intro) extra += '<div class="tnote"><span class="tl">' + periodName(p) + "のBS</span>" + esc(p.intro) + "</div>";
+    if (t.term) extra += '<div class="tnote"><span class="tl">はじめて出る科目</span><b>' + esc(t.term.word) + "</b>：" + esc(t.term.text) + "</div>";
+    if (d.hint && !d.solved) extra += '<div class="tnote"><span class="tl">ヒント</span>' + esc(t.hint) + "</div>";
+    var tables = '<div class="g4 g4b">' + ["pl", "bs", "dcf", "icf"].map(function (tid) {
+      return '<section class="box tbx"><div class="lab">' + TNAME[tid] + "</div>" + inputTable(ctx, tid, { compact: true, ng: d.wrong, readonly: d.solved }) + "</section>";
+    }).join("") + "</div>";
+    app.innerHTML = '<div class="wrap bt-sheet"><section class="box ban"><div class="ban-main">' + txBox(ctx) + extra + '</div><div class="ban-side' + (d.wrong || d.solved ? " ruled" : "") + '">' + side + "</div></section>" +
+      (d.solved ? '<section class="box"><div class="lab">【この取引のポイント】</div><p class="ex">' + esc(t.point) + "</p></section>" : "") + tables + "</div>";
+    bindInputs("chk", function (k) { if (d.wrong) d.wrong = d.wrong.filter(function (x) { return x !== k; }); });
+    var hb = document.getElementById("hintBtn"); if (hb) hb.onclick = function () { d.hint = !d.hint; renderSheet(ctx); };
+    var ck = document.getElementById("chk");
+    if (ck) ck.onclick = function () {
+      tidyEntries();
+      var w = wrongKeys(ctx);
+      if (w.length) { d.wrong = w; d.solved = false; } else { d.wrong = null; d.solved = true; }
+      renderSheet(ctx);
+      window.scrollTo(0, 0);
+      var nx = document.getElementById("next"); if (nx) nx.focus({ preventScroll: true });
+    };
   }
 
   // ---------- ルーター ----------
@@ -482,10 +644,11 @@
     var p = h.split("/").filter(Boolean);
     var job;
     if (!p.length || p[0] === "read") job = viewHome("read");
-    else if (p[0] === "basic") job = viewHome("basic");
+    else if (p[0] === "basic") job = viewBasicHome();
     else if (p[0] === "c" && p.length === 3) job = viewOverview(p[1], p[2]);
     else if (p[0] === "c" && p[3] === "q") job = viewQuestion(p[1], p[2], +p[4] || 1);
-    else if (p[0] === "drill") job = viewDrill(+p[1] || 1, p[2] === "check");
+    else if (p[0] === "drill" && /^\d+$/.test(p[1] || "")) job = viewDrill("the-japan", +p[1], p[2] === "check"); // 旧URL
+    else if (p[0] === "drill") job = viewDrill(p[1], +p[2] || 1, p[3] === "check");
     else job = viewHome("read");
     Promise.resolve(job).catch(function (err) {
       header({ home: true });

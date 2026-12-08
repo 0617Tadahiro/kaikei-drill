@@ -1,0 +1,4 @@
+{
+  "note": "基礎トレーニングの取引パックの一覧。data/basic/<id>.json を足したら、ここに1行足す",
+  "packs": ["the-japan", "the-japan-2"]
+}
