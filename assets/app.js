@@ -48,7 +48,7 @@
 
   // ---------- ヘッダー ----------
   function header(o) {
-    var h = '<div class="hdr-in"><a class="logo" href="#/">会計ドリル</a>';
+    var h = '<div class="hdr-in"><a class="logo" href="#/"><img src="assets/icon/icon.svg" alt=""><span>会計ドリル</span></a>';
     if (o.tabs) {
       h += '<nav class="tabs"><a href="#/" class="' + (o.tabs === "read" ? "on" : "") + '">決算書を読む</a><a href="#/basic" class="' + (o.tabs === "basic" ? "on" : "") + '">基礎トレーニング</a></nav>';
     }

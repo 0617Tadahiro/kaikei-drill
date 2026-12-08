@@ -1,0 +1,12 @@
+{
+  "name": "会計ドリル",
+  "short_name": "会計ドリル",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFDF8",
+  "theme_color": "#3B2B5E",
+  "icons": [
+    { "src": "assets/icon/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -43,7 +43,8 @@ button { font: inherit; color: inherit; }
 /* ---------- ヘッダー ---------- */
 .hdr { background: var(--paper); border-bottom: 1px solid var(--ink); position: sticky; top: 0; z-index: 30; }
 .hdr-in { max-width: 1480px; margin: 0 auto; padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 24px; }
-.logo { font-family: var(--serif); font-weight: 900; font-size: 1.35rem; color: var(--ink); white-space: nowrap; letter-spacing: .04em; }
+.logo { font-family: var(--serif); font-weight: 900; font-size: 1.35rem; color: var(--ink); white-space: nowrap; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 10px; }
+.logo img { width: 30px; height: 30px; display: block; }
 .tabs { display: flex; gap: 6px; align-self: stretch; }
 .tabs { padding-top: 12px; margin-left: 30px; }
 .tabs a { display: flex; align-items: center; padding: 0 20px; color: var(--ink-3); font-weight: 700; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; white-space: nowrap; }
@@ -428,8 +429,9 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 @media (max-width: 700px) {
   body { font-size: 14px; }
   .hdr-in { padding: 0 16px; gap: 12px; height: 54px; }
-  .logo { font-size: 1.1rem; }
-  .tabs a { padding: 0 10px; font-size: .92rem; }
+  .logo { font-size: 1rem; gap: 6px; letter-spacing: 0; }
+  .logo img { width: 24px; height: 24px; }
+  .tabs a { padding: 0 8px; font-size: .86rem; }
   .crumbs { font-size: .85rem; gap: 8px; }
   .crumbs .hide-sm, .prog .bar { display: none; }
   .wrap { padding: 18px 16px 44px; }
@@ -482,3 +484,8 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
   .ttabs button { font-size: .72rem; }
 }
 @media (max-width: 1000px) { .g4[data-on] > .tbx > .lab { display: none; } }
+
+/* とても狭い画面ではロゴの文字を隠してアイコンだけにする */
+@media (max-width: 380px) {
+  .hdr .logo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
