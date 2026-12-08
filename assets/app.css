@@ -458,3 +458,27 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
   .tt.bs2 .rv { font-size: .95rem; }
   .tt td.m { width: 70px; }
 }
+
+/* 表の切り替えタブ（狭い画面だけ） */
+.ttabs { display: none; }
+@media (max-width: 1000px) {
+  .ttabs { display: flex; gap: 4px; position: sticky; top: 60px; z-index: 20; background: var(--bg); padding: 8px 0 0; border-bottom: 1px solid var(--ink); margin-bottom: -1px; }
+  .ttabs button { flex: 1; min-width: 0; font: inherit; font-size: .8rem; font-weight: 700; padding: 9px 2px; border: 1px solid var(--ink); border-bottom: 0; background: #E2DED5; color: #666; cursor: pointer; white-space: nowrap; position: relative; }
+  .ttabs button.on { background: var(--paper); color: var(--ink); padding-bottom: 10px; margin-bottom: -1px; }
+  .ttabs .tn { font-style: normal; display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 4px; background: var(--mark); color: #fff; font-size: .7rem; line-height: 18px; border-radius: 9px; }
+  .g4[data-on] > .tbx { display: none; }
+  .g4[data-on="pl"] > .t-pl, .g4[data-on="bs"] > .t-bs, .g4[data-on="dcf"] > .t-dcf, .g4[data-on="icf"] > .t-icf { display: block; }
+  .g4[data-on] { grid-template-columns: 1fr; }
+  .g4[data-on] > .tbx { grid-column: auto; border-top: 0; }
+  .ttabs.st7 button { font-size: .72rem; padding: 6px 1px 7px; line-height: 1.2; }
+  .ttabs.st7 button b { display: block; font-size: .7rem; color: #888; }
+  .ttabs.st7 button.on b { color: var(--mark); }
+  .ttabs.st7 button.dn { color: #333; }
+  .bt-step .bt-left > .box:nth-child(2) { display: none; }
+  .bt-right > .ttabs + .box { border-top: 0; }
+}
+@media (max-width: 700px) {
+  .ttabs { top: 54px; }
+  .ttabs button { font-size: .72rem; }
+}
+@media (max-width: 1000px) { .g4[data-on] > .tbx > .lab { display: none; } }
