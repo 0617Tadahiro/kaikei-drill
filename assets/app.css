@@ -251,11 +251,11 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 .tt td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .tt td.n { text-align: right; color: #666; white-space: nowrap; }
 .tt td.i { text-align: right; width: 1%; white-space: nowrap; }
-.tt tr.tot td { font-weight: 700; }
-.tt tr.tot td.n { color: #444; }
-.tt tr.g td { font-weight: 900; font-size: .85rem; padding-top: 12px; border-bottom: 1px solid var(--ink); }
-.tt tr.g2 td { font-weight: 700; font-size: .8rem; padding-top: 6px; border-bottom: 1px dotted var(--line-2); }
-.tt tr.g3 td { font-size: .75rem; color: #555; padding: 3px 8px 0 20px; border-bottom: 0; }
+.tt td.tot { font-weight: 700; }
+.tt td.tot.n { color: #444; }
+.tt td.g { font-weight: 900; font-size: .85rem; padding-top: 12px; border-bottom: 1px solid var(--ink); }
+.tt td.g2 { font-weight: 700; font-size: .8rem; padding-top: 6px; border-bottom: 1px dotted var(--line-2); }
+.tt td.g3 { font-size: .75rem; color: #555; padding: 3px 8px 0 20px; border-bottom: 0; }
 .ib { width: 150px; height: 34px; border: 1px solid #8C877D; background: #fff; text-align: right; padding: 3px 10px; font: inherit; font-weight: 700; color: var(--ink); border-radius: 0; }
 .ib:focus { outline: none; border: 2px solid var(--ink); padding: 2px 9px; }
 .ib.filled { border-color: var(--ink); }
@@ -267,9 +267,9 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 .tt.u { font-size: .8rem; margin-top: 6px; }
 .tt.u th { font-size: .7rem; padding: 3px 4px; }
 .tt.u td { padding: 2px 4px; height: 30px; }
-.tt.u tr.g td { font-size: .74rem; padding-top: 8px; height: auto; }
-.tt.u tr.g2 td { font-size: .74rem; height: 22px; padding-top: 4px; }
-.tt.u tr.g3 td { font-size: .7rem; height: 20px; padding-left: 12px; }
+.tt.u td.g { font-size: .74rem; padding-top: 8px; height: auto; }
+.tt.u td.g2 { font-size: .74rem; height: 22px; padding-top: 4px; }
+.tt.u td.g3 { font-size: .7rem; height: 20px; padding-left: 12px; }
 .tt.u .ib { width: 78px; height: 25px; font-size: .8rem; padding: 2px 6px; }
 .tt.u .ib.ng, .tt.u .ib:focus { padding: 1px 5px; }
 
@@ -312,24 +312,49 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 .lr b { display: inline-block; border: 1px solid var(--ink); width: 22px; text-align: center; margin-right: 6px; font-size: .8rem; }
 .lr .x { color: var(--mark); }
 .lr .x b { border-color: var(--mark); }
-.g4 { display: grid; grid-template-columns: 1fr 1.15fr 1.1fr 1fr; gap: 12px; align-items: stretch; }
+.g4 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.g4 .t-pl { grid-column: span 2; }
+.g4 .t-bs { grid-column: span 4; }
+.g4 .t-dcf, .g4 .t-icf { grid-column: span 3; }
 .g4 .box.tbx { padding: 14px 16px; }
 .tt.mt { font-size: .9rem; }
 .tt.mt td.v { text-align: right; white-space: nowrap; }
-.tt.mt tr.mv td { background: var(--moved-row); }
-.tt.mt tr.ng td { color: var(--mark); font-weight: 700; }
+.tt.mt td.mv { background: var(--moved-row); }
+.tt.mt td.ng { color: var(--mark); font-weight: 700; }
 .tt.mt s { color: #888; font-weight: 400; margin-right: 8px; }
-.tt.mt tr.ng .bd { border-color: var(--mark); }
+.tt.mt td.ng .bd { border-color: var(--mark); }
+/* BS：左に資産の部、右に負債・純資産の部（勘定式） */
+.tt.bs2 { table-layout: fixed; }
+.tt.bs2 .rs { border-left: 1px solid var(--ink); padding-left: 12px; }
+.tt.bs2 td.bl { border-bottom: 0; }
+.tt.bs2 td.g3.rs { padding-left: 24px; }
+.tt.bs2 th.lb { text-align: left; }
+.tt.bs2 col.c-lb { width: 22%; }
+.tt.bs2 col.c-n { width: 11%; }
+.tt.bs2 col.c-in { width: 17%; }
+.tt.bs2.mt col.c-lb { width: 34%; }
+.tt.bs2.mt col.c-v { width: 16%; }
+.tt.bs2 td.i .ib { width: 100%; max-width: 150px; }
+.tt.bs2.u td.i .ib { max-width: 110px; }
+.tt.bs2 td.lb { overflow-wrap: anywhere; }
+.tt.bs2 .ans { white-space: normal; }
+.tt .pre { display: none; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 
 /* 第2期：1画面 */
-.g4b { grid-template-columns: 1fr 1.12fr 1.12fr 1fr; gap: 10px; }
+.g4b { gap: 10px; }
 .g4b .box.tbx { padding: 10px 12px; }
 .tnote { font-size: .88rem; line-height: 1.75; border-left: 3px solid var(--ink); padding: 2px 0 2px 12px; margin-top: 10px; }
 .tnote .tl { display: inline-block; font-size: .75rem; font-weight: 700; border: 1px solid var(--ink); padding: 0 6px; margin-right: 10px; line-height: 1.6; }
 
 @media (max-width: 1280px) {
   .g4, .g4b { grid-template-columns: 1fr 1fr; }
+  .g4 .t-pl, .g4 .t-bs, .g4 .t-dcf, .g4 .t-icf { grid-column: auto; }
+  .tt.bs2 col.c-n { width: 0; }
+  .tt.bs2 th.n, .tt.bs2 td.n { padding: 0; font-size: 0; overflow: hidden; }
+  .tt.bs2 col.c-lb { width: 29%; }
+  .tt.bs2 col.c-in { width: 21%; }
+  .tt.bs2 .pre { display: block; font-size: .68rem; font-weight: 400; color: #777; line-height: 1.2; }
   .bt-step { grid-template-columns: 340px minmax(0, 1fr); }
 }
 @media (max-width: 1000px) {
