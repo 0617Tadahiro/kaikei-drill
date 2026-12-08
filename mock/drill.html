@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>① 取引ドリル（モック）｜会計ドリル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  .drill-top { display: grid; grid-template-columns: 1fr auto; gap: 14px 24px; align-items: start; }
+  .stepper { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; }
+  .stepper span {
+    width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: .8rem; border: 1px solid var(--line-strong); color: var(--ink-2); background: var(--surface);
+  }
+  .stepper span.done { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .stepper span.now { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  :root[data-theme="b"] .stepper span.now { color: #1a1206; }
+  .tx-title { font-size: 1.45rem; margin: 6px 0 4px; }
+  .tx-title .no { color: var(--accent); margin-right: .3em; }
+  .tx-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+
+  /* 4つの表 */
+  .sheets-wrap { position: relative; padding: 44px 0 36px; }
+  .sheets {
+    display: grid; gap: 36px;
+    grid-template-columns: 1fr 1.7fr 1.05fr 1.05fr; align-items: start;
+  }
+  .sheet { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+  .sheet-title {
+    text-align: center; font-weight: 700; font-size: .88rem; padding: 6px 8px;
+    background: var(--ink); color: var(--surface); letter-spacing: .05em;
+  }
+  .sheet .scroll { overflow-x: auto; }
+  .st { width: 100%; font-size: 13px; }
+  .st td { border-top: 1px solid var(--line); padding: 3px 6px; height: 29px; white-space: nowrap; }
+  .st td.v { text-align: right; width: 1%; min-width: 62px; font-variant-numeric: tabular-nums; border-left: 1px solid var(--line); }
+  .st td.l.i1 { padding-left: 16px; }
+  .st td.l.i2 { padding-left: 26px; }
+  .st td.l.i3 { padding-left: 38px; }
+  .st td.l.b { font-weight: 700; }
+  .st tr.t td { background: var(--head); font-weight: 700; }
+  .st tr.c td.l { text-align: center; font-weight: 700; }
+  .st tr.c td { background: var(--surface-2); }
+  .st tr.sec td { text-align: center; font-weight: 700; background: var(--head); }
+  .st td.split { border-left: 2px solid var(--line-strong); }
+  .bs-head td { text-align: center; font-weight: 700; background: var(--head); }
+  .note-box {
+    margin: 10px; padding: 18px 10px; text-align: center; font-size: .82rem; color: var(--ink-2);
+    background: var(--surface-2); border-radius: var(--radius); border: 1px dashed var(--line-strong);
+  }
+
+  /* 入力欄 */
+  .st input {
+    width: 60px; font: inherit; text-align: right; padding: 1px 4px; border: 1px solid var(--line-strong);
+    border-radius: 3px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .st input.edited { border-color: var(--accent); background: var(--accent-bg); }
+
+  /* 答え合わせ後 */
+  .st td.moved { background: var(--accent-bg); color: var(--accent); font-weight: 700; }
+  .st tr.t td.moved { background: var(--accent-bg); }
+  .st td.wrong { background: var(--ng-bg); color: var(--ng); font-weight: 700; position: relative; }
+  .st td.wrong .yours { display: block; font-size: 10px; font-weight: 400; line-height: 1.1; text-decoration: line-through; }
+  .st td .prev { display: block; font-size: 10px; color: var(--ink-2); font-weight: 400; line-height: 1.1; }
+
+  .badge {
+    display: inline-flex; width: 17px; height: 17px; border-radius: 50%; align-items: center; justify-content: center;
+    background: var(--link); color: var(--surface); font-size: 10px; font-weight: 700; margin-left: 4px; vertical-align: 1px;
+  }
+
+  /* 矢印 */
+  #links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  #links path { fill: none; stroke: var(--link); stroke-width: 2; opacity: .85; }
+  #links path.bad { stroke: var(--ng); stroke-dasharray: 5 4; }
+  #links circle { fill: var(--link); }
+  #links circle.bad { fill: var(--ng); }
+  #links text { fill: var(--surface); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: var(--font-body); }
+  .hide-links #links { display: none; }
+
+  .bottom-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .checks { list-style: none; margin: 0; padding: 0; }
+  .checks li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .checks li:first-child { border-top: 0; }
+  .mark-ok { color: var(--ok); font-weight: 700; }
+  .mark-ng { color: var(--ng); font-weight: 700; }
+  .score { font-size: 2rem; font-weight: 700; font-family: var(--font-head); }
+  .legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--ink-2); }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+
+  @media (max-width: 1179px) {
+    .sheets { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .sheets-wrap { padding: 12px 0; }
+    #links { display: none; }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .sheets { grid-template-columns: 1fr; }
+    .drill-top { grid-template-columns: 1fr; }
+    .tx-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .tx-title { font-size: 1.15rem; }
+  }
+</style>
+</head>
+<body data-page="drill">
+<script src="common.js"></script>
+
+<main class="page">
+  <section class="card drill-top">
+    <div>
+      <div class="row">
+        <div class="seg" id="modeSeg">
+          <button type="button" aria-pressed="true" data-mode="seq">通しモード（①→⑱）</button>
+          <button type="button" aria-pressed="false" data-mode="rand">単発モード（ランダム）</button>
+        </div>
+        <span class="chip">問題パック：新版 財務3表一体理解法</span>
+        <span class="chip">単位：万円</span>
+      </div>
+      <div class="stepper" id="stepper"></div>
+      <h1 class="tx-title"><span class="no">取引⑨</span>商品750万円分を買掛で仕入れる</h1>
+      <p class="muted small" style="margin:0">代金は後で払う約束。小売業なので、この時点では在庫（商品）に入れない。取引⑧までの数字に、この取引を加えた「取引後の3表」を書き込む。</p>
+    </div>
+    <div class="tx-actions">
+      <div class="seg" id="stateSeg">
+        <button type="button" aria-pressed="false" data-state="input">入力中</button>
+        <button type="button" aria-pressed="true" data-state="check">答え合わせ後</button>
+      </div>
+      <label class="small muted"><input type="checkbox" id="toggleLinks" checked> 5つのつながりを矢印で表示</label>
+      <div class="row">
+        <button class="btn ghost" type="button">ヒント</button>
+        <button class="btn primary" type="button">答え合わせ</button>
+        <button class="btn" type="button">次の取引 →</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="legend-row" style="margin-top:14px" id="legendRow">
+    <span><span class="sw" style="background:var(--accent-bg);border:1px solid var(--accent)"></span>この取引で動いた数字（オレンジ）</span>
+    <span><span class="sw" style="background:var(--ng-bg);border:1px solid var(--ng)"></span>まちがえた欄（打ち消し線があなたの答え）</span>
+    <span><span class="badge" style="margin:0 4px 0 0">A</span>5つのつながり（A〜E）</span>
+    <span>小さい数字＝取引⑧のあと</span>
+  </div>
+
+  <div class="sheets-wrap" id="sheetsWrap">
+    <svg id="links" aria-hidden="true"></svg>
+    <div class="sheets" id="sheets"></div>
+  </div>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <div class="row" style="align-items:baseline">
+        <h2 style="margin:0">答え合わせ</h2>
+        <span class="spacer"></span>
+        <span class="score num" id="score"></span>
+      </div>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div class="card">
+      <h2>解説（本の2-⑨より）</h2>
+      <p><b>PL</b>：仕入れは<b>仕入れた時点</b>で記録する。当期商品仕入高に750が加わり900。売上総利益は300−900で−600、当期純利益は<b>−625</b>。</p>
+      <p><b>BS</b>：右側は繰越利益剰余金が125→−625、流動負債に<b>買掛金750</b>。左側は何も動かず、合計925のまま一致。</p>
+      <p><b>直接法CS</b>：現金が動いていないので変化なし（営業CF 125）。</p>
+      <p><b>間接法CS</b>：ここが山場。税引前当期純利益が750下がったのは現金の出ていない仕入れのせいなので、<b>仕入債務の増加＋750</b>で足し戻す。−625＋750＝125で直接法と一致。</p>
+      <p class="muted small" style="margin:0">→ 関連クイズ「間接法の符号」を復習に追加しました（モック）</p>
+    </div>
+  </section>
+
+  <section class="decide" style="margin-top:18px">
+    <h3>この画面で決めること</h3>
+    <ul>
+      <li>入力のしかた：①前の数字から書き換える（いまの見本） ②白紙から全部書く ③動いた欄だけ「＋750」のように差分で書く</li>
+      <li>合計・小計（売上総利益、資産合計、営業CF計など）も自分で計算して入れるか、自動計算にするか</li>
+      <li>答え合わせのタイミング：全部入れてから一括（見本）／表ごと／1欄ずつ即時</li>
+      <li>矢印：常に表示（見本）／答え合わせ後だけ／ホバーした時だけ。スマホでは矢印の代わりにA〜Eの印だけ出す</li>
+      <li>通しモードは「前の取引の正解」から始める（見本）か、「自分が書いた答え」を引き継ぐか</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+// ---------- 取引⑧のあと（before）／取引⑨のあと（after） ----------
+// 行の型：h=見出し, i1〜i3=字下げ項目, t=合計行, c=小計（中央寄せ）, sec=区切り
+var PL = [
+  ["pl.sales", "売上高", "t", 300, 300],
+  ["pl.cogsH", "売上原価", "h"],
+  ["pl.beg", "期首商品棚卸高", "i1", 0, 0],
+  ["pl.pur", "当期商品仕入高", "i1", 150, 900],
+  ["pl.end", "期末商品棚卸高", "i1", null, null],
+  ["pl.cogs", "差引", "i1", 150, 900],
+  ["pl.gross", "売上総利益（粗利）", "t", 150, -600],
+  ["pl.sgaH", "販管費", "h"],
+  ["pl.salary", "給料手当", "i1", null, null],
+  ["pl.out", "外注費", "i1", 20, 20],
+  ["pl.ship", "荷造運賃発送費", "i1", null, null],
+  ["pl.office", "事務用品費", "i1", 5, 5],
+  ["pl.dep", "減価償却費", "i1", null, null],
+  ["pl.op", "営業利益", "t", 125, -625],
+  ["pl.nonopH", "営業外費用", "h"],
+  ["pl.int", "支払利息", "i1", null, null],
+  ["pl.defam", "繰延資産償却費", "i1", null, null],
+  ["pl.ord", "経常利益", "t", 125, -625],
+  ["pl.pti", "税引前当期純利益", "t", 125, -625],
+  ["pl.tax", "法人税等", "i1", null, null],
+  ["pl.ni", "当期純利益", "t", 125, -625]
+];
+var BS_L = [
+  ["bs.caH", "流動資産", "h"],
+  ["bs.cash", "現金及び預金", "i1", 845, 845],
+  ["bs.ar", "売掛金", "i1", null, null],
+  ["bs.inv", "商品", "i1", null, null],
+  ["bs.faH", "固定資産", "h"],
+  ["bs.tfaH", "有形固定資産", "i1"],
+  ["bs.equip", "工具器具備品", "i2", 50, 50],
+  ["bs.daH", "繰延資産", "h"],
+  ["bs.org", "創立費", "i1", 30, 30]
+];
+var BS_R = [
+  ["bs.clH", "流動負債", "h"],
+  ["bs.ap", "買掛金", "i1", null, 750],
+  ["bs.stl", "短期借入金", "i1", 500, 500],
+  ["bs.taxp", "未払法人税等", "i1", null, null],
+  ["bs.wh", "預り金", "i1", null, null],
+  ["bs.flH", "固定負債", "h"],
+  ["bs.ltl", "長期借入金", "i1", null, null],
+  ["bs.naH", "純資産の部", "sec"],
+  ["bs.ssH", "株主資本", "h"],
+  ["bs.cap", "資本金", "i1", 300, 300],
+  ["bs.reH", "利益剰余金", "i1"],
+  ["bs.re", "繰越利益剰余金", "i2", 125, -625]
+];
+var BS_TOTAL = [["bs.at", "資産合計", 925, 925], ["bs.lt", "負債・純資産合計", 925, 925]];
+var DCF = [
+  ["d.opH", "営業キャッシュフロー", "h"],
+  ["d.rev", "営業収入（＋）", "i1", 300, 300],
+  ["d.pur", "商品の仕入支出（−）", "i1", -150, -150],
+  ["d.hr", "人件費支出（−）", "i1", null, null],
+  ["d.oth", "その他の営業支出（−）", "i1", -25, -25],
+  ["d.sub", "小計", "c", 125, 125],
+  ["d.int", "利息の支払額（−）", "i1", null, null],
+  ["d.tax", "法人税等の支払額（−）", "i1", null, null],
+  ["d.op", "営業活動によるCF計", "t", 125, 125],
+  ["d.invH", "投資キャッシュフロー", "h"],
+  ["d.fa", "固定資産取得（−）", "i1", -50, -50],
+  ["d.oinv", "その他の投資支出（−）", "i1", -30, -30],
+  ["d.inv", "投資活動によるCF計", "t", -80, -80],
+  ["d.finH", "財務キャッシュフロー", "h"],
+  ["d.borrow", "短期借入収入（＋）", "i1", 500, 500],
+  ["d.repay", "短期借入返済（−）", "i1", null, null],
+  ["d.stock", "株式発行収入（＋）", "i1", 300, 300],
+  ["d.fin", "財務活動によるCF計", "t", 800, 800],
+  ["d.chg", "現金＆同等物の増減額", "i1", 845, 845],
+  ["d.beg", "現金＆同等物期首残高", "i1", 0, 0],
+  ["d.end", "現金＆同等物期末残高", "t", 845, 845]
+];
+var ICF = [
+  ["x.opH", "営業キャッシュフロー", "h"],
+  ["x.pti", "税引前当期純利益", "t", 125, -625],
+  ["x.dep", "減価償却費（＋）", "i1", null, null],
+  ["x.int", "支払利息（＋）", "i1", null, null],
+  ["x.nonc", "その他非資金損増加（＋）", "i1", null, null],
+  ["x.ar", "売上債権の増加（−）", "i1", null, null],
+  ["x.inv", "棚卸資産の増加（−）", "i1", null, null],
+  ["x.ap", "仕入債務の増加（＋）", "i1", null, 750],
+  ["x.ol", "その他負債の増加（＋）", "i1", null, null],
+  ["x.sub", "小計", "c", 125, 125],
+  ["x.intp", "利息の支払額（−）", "i1", null, null],
+  ["x.taxp", "法人税等の支払額（−）", "i1", null, null],
+  ["x.op", "営業活動によるCF計", "t", 125, 125]
+];
+
+// 見本用の「あなたの答え」：仕入債務の増加を書き忘れ、間接法の小計・営業CF計を−625にしてしまった想定
+var YOURS = { "x.ap": null, "x.sub": -625, "x.op": -625 };
+
+// 5つのつながり：どの欄を結ぶか
+var ANCHOR_BADGE = {
+  "pl.ni": "A", "bs.re": "A", "bs.at": "B", "bs.lt": "B",
+  "d.end": "C", "bs.cash": "C", "pl.pti": "D", "x.pti": "D", "d.op": "E", "x.op": "E"
+};
+
+var state = "check";
+
+function yours(key, after) { return Object.prototype.hasOwnProperty.call(YOURS, key) ? YOURS[key] : after; }
+
+function valueCell(key, before, after) {
+  var badge = "";
+  if (state === "input") {
+    var v = yours(key, after);
+    var edited = v !== before;
+    return '<td class="v" data-k="' + key + ':r"><input type="text" inputmode="numeric" value="' + fmt(v) + '"' + (edited ? ' class="edited"' : "") + ' aria-label="' + key + '"></td>';
+  }
+  var cls = ["v"];
+  var inner = fmt(after);
+  var y = yours(key, after);
+  if (after !== before) { cls.push("moved"); inner = '<span class="prev">' + (before === null ? "なし" : fmt(before)) + "</span>" + inner; }
+  if (y !== after) { cls.push("wrong"); inner = '<span class="yours">' + (y === null ? "空欄" : fmt(y)) + "</span>" + fmt(after); }
+  return '<td class="' + cls.join(" ") + '" data-k="' + key + ':r">' + inner + "</td>";
+}
+function labelCell(key, label, type) {
+  var b = ANCHOR_BADGE[key] ? '<span class="badge">' + ANCHOR_BADGE[key] + "</span>" : "";
+  var ind = /^i\d$/.test(type) ? " " + type : type === "h" ? " b" : "";
+  return '<td class="l' + ind + '" data-k="' + key + ':l">' + label + b + "</td>";
+}
+function rowsHtml(rows) {
+  return rows.map(function (r) {
+    var key = r[0], label = r[1], type = r[2];
+    if (type === "sec") return '<tr class="sec"><td colspan="2">' + label + "</td></tr>";
+    var hasVal = r.length > 3;
+    var trc = type === "t" ? "t" : type === "c" ? "c" : type === "h" ? "h" : "";
+    return '<tr class="' + trc + '">' + labelCell(key, label, type) +
+      (hasVal ? valueCell(key, r[3], r[4]) : '<td class="v"></td>') + "</tr>";
+  }).join("");
+}
+function bsHtml() {
+  var n = Math.max(BS_L.length, BS_R.length);
+  var html = '<tr class="bs-head"><td colspan="2">資産の部</td><td colspan="2" class="split">負債の部</td></tr>';
+  for (var i = 0; i < n; i++) {
+    var l = BS_L[i], r = BS_R[i];
+    var left = l ? rowsHtml([l]).replace(/^<tr[^>]*>|<\/tr>$/g, "") : '<td class="l"></td><td class="v"></td>';
+    var right;
+    if (r && r[2] === "sec") right = '<td colspan="2" class="split" style="text-align:center;font-weight:700;background:var(--head)">' + r[1] + "</td>";
+    else right = r ? rowsHtml([r]).replace(/^<tr[^>]*>|<\/tr>$/g, "").replace('<td class="l', '<td class="split l') : '<td class="l split"></td><td class="v"></td>';
+    html += "<tr>" + left + right + "</tr>";
+  }
+  var a = BS_TOTAL[0], b = BS_TOTAL[1];
+  html += '<tr class="t">' + labelCell(a[0], a[1], "t") + valueCell(a[0], a[2], a[3]) +
+    labelCell(b[0], b[1], "t").replace('<td class="l', '<td class="split l') + valueCell(b[0], b[2], b[3]) + "</tr>";
+  return html;
+}
+function sheet(title, body, extra) {
+  return '<div class="sheet"><div class="sheet-title">' + title + '</div><div class="scroll"><table class="st">' + body + "</table></div>" + (extra || "") + "</div>";
+}
+
+function render() {
+  document.getElementById("sheets").innerHTML =
+    sheet("損益計算書（PL）", rowsHtml(PL)) +
+    sheet("貸借対照表（BS）", bsHtml()) +
+    sheet("直接法CS", rowsHtml(DCF)) +
+    sheet("間接法CS", rowsHtml(ICF), '<div class="note-box">投資CFと財務CFは<br>直接法CSと同じ</div>');
+  renderChecks();
+  drawLinks();
+}
+
+// ---------- 答え合わせ（5つのつながり） ----------
+function val(rows, key) { for (var i = 0; i < rows.length; i++) if (rows[i][0] === key) return yours(key, rows[i][4]); }
+function renderChecks() {
+  var all = PL.concat(BS_L, BS_R, DCF, ICF).filter(function (r) { return r.length > 3; });
+  var total = all.length + 2, wrong = Object.keys(YOURS).length;
+  document.getElementById("score").textContent = state === "check" ? (total - wrong) + " / " + total + " 欄" : "—";
+  var items = linkResults();
+  document.getElementById("checks").innerHTML = items.map(function (c) {
+    var ok = c.ok;
+    return "<li>" + (state === "check" ? (ok ? '<span class="mark-ok">✓</span>' : '<span class="mark-ng">✗</span>') : '<span class="muted">・</span>') +
+      '<span><span class="badge" style="margin:0 6px 0 0">' + c.id + "</span>" + c.text + "</span>" +
+      '<span class="num small ' + (ok ? "muted" : "mark-ng") + '">' + (state === "check" ? c.detail : "") + "</span></li>";
+  }).join("") + (state === "check" ? '<li><span></span><span class="small muted">Eがずれた → 間接法で、現金の出ていない仕入れ750を足し戻していない可能性。「仕入債務の増加」を見直そう。</span><span></span></li>' : "");
+}
+function linkResults() {
+  var ni = val(PL, "pl.ni"), re = val(BS_R, "bs.re"), pti = val(PL, "pl.pti"), xpti = val(ICF, "x.pti");
+  var end = val(DCF, "d.end"), cash = val(BS_L, "bs.cash"), dop = val(DCF, "d.op"), xop = val(ICF, "x.op");
+  return [
+    { id: "A", ok: ni === re, text: "PLの当期純利益 ＝ BSの繰越利益剰余金", detail: fmt(ni) + " ＝ " + fmt(re) },
+    { id: "B", ok: true, text: "BSの左右の合計が一致", detail: "925 ＝ 925" },
+    { id: "C", ok: end === cash, text: "直接法CSの期末残高 ＝ BSの現金及び預金", detail: fmt(end) + " ＝ " + fmt(cash) },
+    { id: "D", ok: pti === xpti, text: "PLの税引前当期純利益 → 間接法CSの一番上", detail: fmt(pti) + " → " + fmt(xpti) },
+    { id: "E", ok: dop === xop, text: "直接法と間接法の営業CF計が一致", detail: fmt(dop) + " ≠ " + fmt(xop) }
+  ];
+}
+
+// ---------- 矢印（4列並びのときだけ描く） ----------
+var LINKS = [
+  { id: "A", from: "pl.ni:r", to: "bs.re:r", lane: "bottom", lv: 1, off: -6 },
+  { id: "C", from: "d.end:l", to: "bs.cash:l", lane: "top", lv: 1, off: 6 },
+  { id: "D", from: "pl.pti:r", to: "x.pti:l", lane: "top", lv: 2, off: 6 },
+  { id: "E", from: "d.op:r", to: "x.op:l", lane: "direct", off: -6 }
+];
+function drawLinks() {
+  var svg = document.getElementById("links");
+  var wrap = document.getElementById("sheetsWrap");
+  svg.innerHTML = "";
+  if (!document.getElementById("toggleLinks").checked || window.innerWidth < 1180) return;
+  var W = wrap.getBoundingClientRect();
+  var sheets = Array.prototype.slice.call(document.querySelectorAll(".sheet"));
+  var rects = sheets.map(function (s) { return s.getBoundingClientRect(); });
+  var top = Math.min.apply(null, rects.map(function (r) { return r.top; })) - W.top;
+  var bottom = Math.max.apply(null, rects.map(function (r) { return r.bottom; })) - W.top;
+  var bad = {}; linkResults().forEach(function (c) { if (state === "check" && !c.ok) bad[c.id] = true; });
+  var ns = "http://www.w3.org/2000/svg";
+  var defs = document.createElementNS(ns, "defs");
+  defs.innerHTML =
+    '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--link);stroke:none"/></marker>' +
+    '<marker id="ahbad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ng);stroke:none"/></marker>';
+  svg.appendChild(defs);
+
+  function pt(spec) {
+    var el = document.querySelector('[data-k="' + spec + '"]');
+    var side = spec.slice(-1);
+    var r = el.getBoundingClientRect();
+    var sh = el.closest(".sheet").getBoundingClientRect();
+    var gutter = side === "r" ? sh.right + 18 : sh.left - 18;
+    return { x: (side === "r" ? r.right : r.left) - W.left, y: r.top + r.height / 2 - W.top, gx: gutter - W.left, side: side };
+  }
+  function badge(x, y, id) {
+    var c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 9);
+    if (bad[id]) c.setAttribute("class", "bad");
+    var t = document.createElementNS(ns, "text");
+    t.setAttribute("x", x); t.setAttribute("y", y); t.textContent = id;
+    svg.appendChild(c); svg.appendChild(t);
+  }
+  LINKS.forEach(function (L) {
+    var a = pt(L.from), b = pt(L.to);
+    var gx1 = a.gx + L.off, gx2 = b.gx + L.off;
+    var d, bx, by;
+    if (L.lane === "direct") {
+      d = "M" + a.x + "," + a.y + " H" + gx1 + " V" + b.y + " H" + b.x;
+      bx = gx1; by = (a.y + b.y) / 2;
+    } else {
+      var ly = L.lane === "top" ? top - 14 * L.lv : bottom + 16 * L.lv;
+      d = "M" + a.x + "," + a.y + " H" + gx1 + " V" + ly + " H" + gx2 + " V" + b.y + " H" + b.x;
+      bx = (gx1 + gx2) / 2; by = ly;
+    }
+    var p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("marker-end", bad[L.id] ? "url(#ahbad)" : "url(#ah)");
+    if (bad[L.id]) p.setAttribute("class", "bad");
+    svg.appendChild(p);
+    badge(bx, by, L.id);
+  });
+  // B：BSの左右合計の間に「＝」
+  var at = document.querySelector('[data-k="bs.at:r"]').getBoundingClientRect();
+  var lt = document.querySelector('[data-k="bs.lt:l"]').getBoundingClientRect();
+  var y = at.bottom - W.top + 10;
+  var p = document.createElementNS(ns, "path");
+  p.setAttribute("d", "M" + (at.left + at.width / 2 - W.left) + "," + (at.bottom - W.top) + " V" + y + " H" + (lt.right - 20 - W.left) + " V" + (lt.bottom - W.top));
+  svg.appendChild(p);
+  badge((at.right + lt.left) / 2 - W.left + 30, y, "B");
+}
+
+// ---------- 画面の切り替え（見本用） ----------
+var names = ["資本金300万円で会社を設立", "事務用品を現金5万円で購入", "パソコンを現金50万円で購入", "外注費20万円を現金で支払う", "創立費30万円を資産に計上", "商品を現金150万円で仕入れ", "商品が現金300万円で売れる", "運転資金500万円を借りる", "商品750万円分を買掛で仕入れ", "売掛で1500万円を販売", "買掛金750万円を支払う", "売掛金1000万円を回収", "給料50万円を支払う（預り金2万円）", "発送費用100万円を支払う", "借入金500万円を返済・利息50万円", "在庫100万円を認識", "減価償却費10万円・創立費償却6万円", "法人税200万円を計上"];
+var circled = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱";
+document.getElementById("stepper").innerHTML = names.map(function (n, i) {
+  var c = i < 8 ? "done" : i === 8 ? "now" : "";
+  return '<span class="' + c + '" title="' + circled[i] + " " + n + '">' + circled[i] + "</span>";
+}).join("");
+
+document.querySelectorAll("#stateSeg button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    state = b.dataset.state;
+    document.querySelectorAll("#stateSeg button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    render();
+  });
+});
+document.querySelectorAll("#modeSeg button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll("#modeSeg button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    document.getElementById("stepper").style.display = b.dataset.mode === "seq" ? "" : "none";
+  });
+});
+document.getElementById("toggleLinks").addEventListener("change", drawLinks);
+window.addEventListener("resize", drawLinks);
+document.addEventListener("themechange", function () { requestAnimationFrame(drawLinks); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLinks);
+render();
+</script>
+</body>
+</html>
