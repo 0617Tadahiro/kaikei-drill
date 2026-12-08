@@ -1,0 +1,153 @@
+{
+  "id": "imperial-hotel",
+  "name": "帝国ホテル",
+  "code": "9708",
+  "period": "2026年3月期",
+  "logo": "assets/logos/imperial-hotel.png",
+  "source": {
+    "title": "株式会社帝国ホテル 2026年3月期 決算短信〔日本基準〕（連結）",
+    "url": "https://www2.jpx.co.jp/disc/97080/140120260513530526.pdf"
+  },
+  "page_size_px": [
+    1241,
+    1755
+  ],
+  "page_dpi": 150,
+  "pages": {
+    "p1": {
+      "file": "pages/tanshin-p01.jpg",
+      "label": "決算短信 1ページ（サマリー）",
+      "pdf_page": 1
+    },
+    "p2": {
+      "file": "pages/tanshin-p04.jpg",
+      "label": "決算短信 2ページ（経営成績の概況）",
+      "pdf_page": 4
+    },
+    "bs1": {
+      "file": "pages/tanshin-p08.jpg",
+      "label": "決算短信 6ページ（連結貸借対照表・資産）",
+      "pdf_page": 8
+    },
+    "bs2": {
+      "file": "pages/tanshin-p09.jpg",
+      "label": "決算短信 7ページ（連結貸借対照表・負債と純資産）",
+      "pdf_page": 9
+    },
+    "pl": {
+      "file": "pages/tanshin-p10.jpg",
+      "label": "決算短信 8ページ（連結損益計算書）",
+      "pdf_page": 10
+    },
+    "cs": {
+      "file": "pages/tanshin-p13.jpg",
+      "label": "決算短信 11ページ（連結キャッシュ・フロー計算書）",
+      "pdf_page": 13
+    }
+  },
+  "overview": {
+    "summary": "1890年に東京・日比谷で開業した、日本を代表するホテル会社。2026年3月に30年ぶりの新ホテル「帝国ホテル京都」を開業した。",
+    "scale": [
+      {
+        "label": "売上高",
+        "value": "562億円"
+      },
+      {
+        "label": "総資産",
+        "value": "819億円"
+      },
+      {
+        "label": "自己資本比率",
+        "value": "59.9%"
+      }
+    ],
+    "segments": [
+      {
+        "name": "ホテル事業",
+        "sales": "559億円",
+        "profit": "49億円"
+      },
+      {
+        "name": "不動産賃貸事業",
+        "sales": "4億円",
+        "profit": "1億円"
+      }
+    ],
+    "segments_note": "宿泊・レストラン・宴会・婚礼がほぼすべて。セグメント利益は全社費用を引く前の数字",
+    "hotels": [
+      {
+        "name": "帝国ホテル 東京",
+        "text": "日比谷。本館・タワー館。建て替え計画中",
+        "photo": "photos/photo_tokyo.jpg"
+      },
+      {
+        "name": "帝国ホテル 大阪",
+        "text": "1996年開業。2026年に30周年",
+        "photo": "photos/photo_osaka.jpg"
+      },
+      {
+        "name": "上高地帝国ホテル",
+        "text": "長野・上高地の山岳リゾート",
+        "photo": "photos/photo_kamikochi.jpg"
+      },
+      {
+        "name": "帝国ホテル 京都",
+        "text": "2026年3月5日開業。祇園の弥栄会館を活用",
+        "photo": "photos/photo_kyoto.jpg"
+      }
+    ],
+    "photo_credit": "写真：帝国ホテル公式サイト（https://www.imperialhotel.co.jp/）",
+    "business_model": "BSに土地65億円・建物209億円を持つ。ホテルを自社で持って自社で運営する型。建物の完成・建て替えがBSとCSに大きく出る。",
+    "shareholders": [
+      [
+        "三井不動産",
+        "33.20%"
+      ],
+      [
+        "アサヒビール",
+        "5.74%"
+      ],
+      [
+        "大和証券グループ本社",
+        "5.13%"
+      ],
+      [
+        "日本生命保険",
+        "4.67%"
+      ]
+    ],
+    "shareholders_source": "EDINET DB（半期報告書時点） https://edinetdb.jp/company/E04539/shareholders",
+    "watch": [
+      "東京の建て替え：タワー館の解体着工を2030年度末ごろへ見直し",
+      "京都の立ち上がり：開業費用と、来期からの売上・減価償却費",
+      "来期の会社予想：売上614億円、純利益18.5億円（今期比△56.9%）"
+    ]
+  },
+  "timeline": [
+    {
+      "date": "2025年4月",
+      "text": "大阪・関西万博が開幕。上期を中心にインバウンドが伸びる",
+      "source": "決算短信の概況"
+    },
+    {
+      "date": "期中",
+      "text": "帝国ホテル東京タワー館の客室を段階的に再開",
+      "source": "決算短信の概況"
+    },
+    {
+      "date": "2026年1月",
+      "text": "業績予想を上方修正（営業利益 12億→16億円）",
+      "source": "適時開示（EDINET DB）"
+    },
+    {
+      "date": "2026年3月5日",
+      "text": "30年ぶりの新ホテル「帝国ホテル京都」開業",
+      "source": "決算短信の概況・報道"
+    },
+    {
+      "date": "2026年5月14日",
+      "text": "決算発表。繰延税金資産を計上、中長期計画を改訂（東京のタワー館解体は2030年度末ごろ着工へ）",
+      "source": "決算短信・適時開示"
+    }
+  ]
+}
