@@ -1,5 +1,6 @@
 /* 会計ドリル v2 */
 :root {
+  --pen: #1F3B8A;
   --ink: #111111;
   --ink-2: #444444;
   --ink-3: #777777;
@@ -329,16 +330,39 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 .tt.bs2 td.bl { border-bottom: 0; }
 .tt.bs2 td.g3.rs { padding-left: 24px; }
 .tt.bs2 th.lb { text-align: left; }
-.tt.bs2 col.c-lb { width: 22%; }
-.tt.bs2 col.c-n { width: 11%; }
-.tt.bs2 col.c-in { width: 17%; }
-.tt.bs2.mt col.c-lb { width: 34%; }
-.tt.bs2.mt col.c-v { width: 16%; }
-.tt.bs2 td.i .ib { width: 100%; max-width: 150px; }
-.tt.bs2.u td.i .ib { max-width: 110px; }
+.tt.bs2 col.c-lb { width: 31%; }
+.tt.bs2 col.c-in { width: 19%; }
+.tt.bs2.hasm col.c-lb { width: 25%; }
+.tt.bs2.hasm col.c-in { width: 14%; }
+.tt.bs2.hasm col.c-m { width: 11%; }
 .tt.bs2 td.lb { overflow-wrap: anywhere; }
-.tt.bs2 .ans { white-space: normal; }
-.tt .pre { display: none; }
+
+/* 金額の欄：印刷された数字を二重線で消して、上に書く */
+.tt td.pv { text-align: right; width: 132px; padding-top: 2px; padding-bottom: 3px; }
+.tt.u td.pv { width: 92px; }
+.cx { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; cursor: text; }
+.cx .pen, .cx .pw { font-family: "Klee One", cursive; font-weight: 600; font-size: 1.35rem; color: var(--pen); height: 1.6rem; line-height: 1.6rem; }
+.cx .pen { width: 100%; border: 0; border-bottom: 1px solid transparent; background: transparent; text-align: right; padding: 0 2px; border-radius: 0; outline: none; }
+.cx:hover .pen { border-bottom-color: #C9D2E8; }
+.cx .pen:focus { background: #EEF2FB; border-bottom: 2px solid var(--pen); }
+.cx .pen[readonly] { cursor: default; background: transparent; border-bottom-color: transparent; }
+.cx .pw { display: inline-block; position: relative; padding: 0 2px; }
+.cx .pr { font-size: .85rem; color: #222; padding: 0 2px; white-space: nowrap; }
+.tt td.tot .cx .pr { font-weight: 700; }
+.cx.on .pr { color: #9A958B; text-decoration: line-through double var(--pen); font-weight: 400 !important; }
+.cx.ng { outline: 2px solid var(--mark); outline-offset: 1px; background: var(--red-bg); }
+.cx.good .pen, .cx.good .pw { position: relative; }
+.cx.good { position: relative; }
+.cx.good::after { content: ""; position: absolute; right: -7px; top: -3px; width: calc(var(--w, 3) * .78rem + 18px); height: 1.9rem; border: 2px solid var(--mark); border-radius: 50%; transform: rotate(-3deg); pointer-events: none; opacity: .9; }
+.tt td.lb.tap { cursor: text; }
+.tt td.m { white-space: nowrap; width: 92px; padding-left: 6px; }
+.rx, .rv { font-family: "Klee One", cursive; font-weight: 600; color: var(--mark); }
+.rx { font-size: 1.05rem; margin-right: 3px; }
+.rv { font-size: 1.15rem; }
+.tt.u .cx .pen, .tt.u .cx .pw { font-size: 1.08rem; height: 1.3rem; line-height: 1.3rem; }
+.tt.u .cx .pr { font-size: .76rem; }
+.tt.u td.pv { padding-top: 1px; padding-bottom: 2px; height: auto; }
+.tt.u .cx.good::after { height: 1.55rem; width: calc(var(--w, 3) * .62rem + 14px); }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 
 /* 第2期：1画面 */
@@ -350,11 +374,6 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
 @media (max-width: 1280px) {
   .g4, .g4b { grid-template-columns: 1fr 1fr; }
   .g4 .t-pl, .g4 .t-bs, .g4 .t-dcf, .g4 .t-icf { grid-column: auto; }
-  .tt.bs2 col.c-n { width: 0; }
-  .tt.bs2 th.n, .tt.bs2 td.n { padding: 0; font-size: 0; overflow: hidden; }
-  .tt.bs2 col.c-lb { width: 29%; }
-  .tt.bs2 col.c-in { width: 21%; }
-  .tt.bs2 .pre { display: block; font-size: .68rem; font-weight: 400; color: #777; line-height: 1.2; }
   .bt-step { grid-template-columns: 340px minmax(0, 1fr); }
 }
 @media (max-width: 1000px) {
@@ -425,4 +444,17 @@ a.chip:hover { border-color: var(--primary); color: var(--primary); }
   .q-text { font-size: 1.12rem; }
   .choice { padding: 12px 14px; font-size: .98rem; }
   .choice .nt, .choice .tag { white-space: normal; }
+}
+@media (max-width: 700px) {
+  .tt.bs2 td { font-size: .8rem; padding-left: 3px; padding-right: 3px; }
+  .tt.bs2 .rs { padding-left: 6px; }
+  .tt.bs2.hasm col.c-lb { width: 22%; }
+  .tt.bs2.hasm col.c-in { width: 18%; }
+  .tt.bs2.hasm col.c-m { width: 10%; }
+  .tt.bs2 .cx .pen, .tt.bs2 .cx .pw { font-size: 1.12rem; }
+  .tt.bs2 .cx .pr { font-size: .72rem; }
+  .tt.bs2 .cx.good::after { width: calc(var(--w, 3) * .66rem + 12px); height: 1.6rem; right: -4px; }
+  .tt.bs2 td.m { white-space: normal; line-height: 1.05; }
+  .tt.bs2 .rv { font-size: .95rem; }
+  .tt td.m { width: 70px; }
 }

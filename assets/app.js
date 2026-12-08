@@ -475,35 +475,55 @@
   }
   function headRow(r, nc) { return { cls: "g" + r[0].slice(1), cells: [[esc(r[1]), "", nc]] }; }
 
+  // 金額の欄：印刷された取引前の数字を二重線で消して、上に書き直す（紙の決算書に書き込む形）
+  // o.input: 入力できる欄にする / o.ng: 赤い枠 / o.good: 赤丸
+  function penCell(k, before, val, o) {
+    var on = val !== "" && val !== null && val !== undefined;
+    var cls = "cx" + (on ? " on" : "") + (o.ng ? " ng" : "") + (o.good ? " good" : "");
+    var top = o.input
+      ? '<input class="pen" inputmode="numeric" autocomplete="off" data-k="' + k + '" value="' + esc(val || "") + '"' + (o.readonly ? " readonly" : "") + ' aria-label="' + esc(o.label) + 'の取引後">'
+      : '<b class="pw">' + (on ? esc(val) : "") + "</b>";
+    var w = o.good ? ' style="--w:' + String(val).length + '"' : "";
+    return "<" + (o.input ? "label" : "span") + ' class="' + cls + '"' + w + ">" + top + '<span class="pr">' + fmt(before) + "</span></" + (o.input ? "label" : "span") + ">";
+  }
+  // 赤ペン：ちがうときは✕と正しい数字（「動かない」）
+  function redMark(ok, after, before) {
+    return ok ? "" : '<span class="rx">✕</span><span class="rv">' + (after === before ? "動かない" : fmt(after)) + "</span>";
+  }
   // 入力つきの表
   function inputTable(ctx, tid, o) {
     o = o || {};
-    var d = S.drill;
-    return layTable(ctx, tid, o.compact ? "u" : "", [["項目", "lb"], ["取引前", "n"], ["取引後", "in"]], function (r) {
+    var d = S.drill, marks = !!o.reveal;
+    var head = [["項目", "lb"], ["金額", "in"]];
+    if (marks) head.push(["", "m"]);
+    return layTable(ctx, tid, (o.compact ? "u" : "") + (marks ? " hasm" : ""), head, function (r) {
       var k = r[0];
-      if (k.charAt(0) === "#") return headRow(r, 3);
-      var v = d.entries[k] || "", cls = "ib", ans = "";
-      if (o.ng && o.ng.indexOf(k) >= 0) cls += " ng";
-      else if (o.reveal) {
-        if (userVal(k, ctx.before) !== ctx.after[k]) {
-          cls += " ng";
-          ans = '<span class="ans">正解：' + (ctx.after[k] === ctx.before[k] ? "動かない（空欄）" : fmt(ctx.after[k])) + "</span>";
-        } else if (v) cls += " ok";
-      }
-      if (v) cls += " filled";
-      var pre = tid === "bs" ? '<span class="pre">取引前 ' + fmt(ctx.before[k]) + "</span>" : "";
-      return { cls: r[2] ? "tot" : "", cells: [[esc(r[1]) + pre, "lb"], [fmt(ctx.before[k]), "n"],
-        ['<input class="' + cls + '" inputmode="numeric" autocomplete="off" data-k="' + k + '" value="' + esc(v) + '"' + (o.readonly ? " readonly" : "") + ' aria-label="' + esc(r[1]) + 'の取引後">' + ans, "i"]] };
+      if (k.charAt(0) === "#") return headRow(r, head.length);
+      var v = d.entries[k] || "", ok = userVal(k, ctx.before) === ctx.after[k];
+      var cell = penCell(k, ctx.before[k], v, { input: true, readonly: o.readonly, label: r[1],
+        ng: (o.ng && o.ng.indexOf(k) >= 0) || (marks && !ok), good: (marks || o.solved) && ok && !!v });
+      var cells = [[esc(r[1]), "lb"], [cell, "pv"]];
+      if (marks) cells.push([redMark(ok, ctx.after[k], ctx.before[k]), "m"]);
+      return { cls: r[2] ? "tot" : "", cells: cells };
     });
   }
   function bindInputs(nextId, onChange) {
     var all = Array.prototype.slice.call(app.querySelectorAll("input[data-k]"));
+    // 科目名をタップしても、その行の金額に書ける
+    app.querySelectorAll("td.lb").forEach(function (td) {
+      var inp = td.nextElementSibling && td.nextElementSibling.querySelector("input.pen");
+      if (inp && !inp.readOnly) { td.classList.add("tap"); td.onclick = function () { inp.focus(); }; }
+    });
     all.forEach(function (inp, i) {
       inp.oninput = function () {
         S.drill.entries[inp.dataset.k] = inp.value;
         inp.classList.remove("ng", "ok");
         inp.classList.toggle("filled", !!inp.value.trim());
-        var a = inp.parentNode.querySelector(".ans"); if (a) a.remove();
+        var cx = inp.closest(".cx");
+        if (cx) {
+          cx.classList.toggle("on", !!inp.value.trim()); cx.classList.remove("ng", "good");
+          var m = cx.parentNode.nextElementSibling; if (m && m.classList.contains("m")) m.innerHTML = "";
+        }
         if (onChange) onChange(inp.dataset.k);
       };
       inp.onblur = function () {
@@ -560,7 +580,7 @@
   }
   function tableStep(ctx, s) {
     var d = S.drill, checked = !!d.checked[d.step];
-    var h = '<section class="box">' + stepHead(d, s, "動く行にだけ、取引のあとの金額を書く。空欄は「動かない」として答え合わせする") + inputTable(ctx, s.tid, { reveal: checked });
+    var h = '<section class="box">' + stepHead(d, s, "動く数字だけ、タップして上に書き直す（元の数字は二重線で消える）。書かなかった数字は「動かない」として答え合わせする") + inputTable(ctx, s.tid, { reveal: checked });
     if (s.L) {
       var u = uvals(ctx.before), pair = s.L === "B" ? [["資産合計", "ta"], ["負債・純資産合計", "tl"]] : [["間接法の営業CF計", "iop"], ["直接法の営業CF計", "dop"]];
       var same = u[pair[0][1]] === u[pair[1][1]];
@@ -609,13 +629,14 @@
   function renderCheck(ctx) {
     var b = ctx.before, a = ctx.after, u = uvals(b), wrong = 0;
     function table(tid) {
-      return layTable(ctx, tid, "mt", [["項目", "lb"], ["取引後", "v"]], function (r) {
+      return layTable(ctx, tid, "mt hasm", [["項目", "lb"], ["金額", "in"], ["", "m"]], function (r) {
         var k = r[0];
-        if (k.charAt(0) === "#") return headRow(r, 2);
-        var ok = u[k] === a[k], moved = a[k] !== b[k];
+        if (k.charAt(0) === "#") return headRow(r, 3);
+        var ok = u[k] === a[k], moved = a[k] !== b[k], wrote = u[k] !== b[k];
         if (!ok) wrong++;
         return { cls: [r[2] ? "tot" : "", moved ? "mv" : "", ok ? "" : "ng"].join(" ").trim(),
-          cells: [[esc(r[1]) + (LINK_BADGE[k] ? '<span class="bd">' + LINK_BADGE[k] + "</span>" : ""), "lb"], [(ok ? "" : "<s>" + fmtU(u[k]) + "</s>") + fmt(a[k]), "v"]] };
+          cells: [[esc(r[1]) + (LINK_BADGE[k] ? '<span class="bd">' + LINK_BADGE[k] + "</span>" : ""), "lb"],
+            [penCell(k, b[k], wrote ? fmtU(u[k]) : "", { good: ok && wrote }), "pv"], [redMark(ok, a[k], b[k]), "m"]] };
       }, true);
     }
     var grid = '<div class="g4">' + ["pl", "bs", "dcf", "icf"].map(function (tid) { return '<section class="box tbx t-' + tid + '"><div class="lab">' + TNAME[tid] + "</div>" + table(tid) + "</section>"; }).join("") + "</div>";
@@ -623,7 +644,7 @@
     var marks = '<div class="lr">' + "ABCDE".split("").map(function (k) { return '<span class="' + (L[k] ? "" : "x") + '"><b>' + k + "</b>" + (L[k] ? "◯" : "✕") + "</span>"; }).join("") + "</div>";
     var next = ctx.last ? '<a class="btn k" href="#/basic">一覧へ →</a>' : '<a class="btn k" href="#/drill/' + ctx.pack.id + "/" + (ctx.n + 1) + '">次の取引へ →</a>';
     app.innerHTML = '<div class="wrap bt-check"><section class="box ban"><div class="ban-main"><div class="lab">【取引' + CIRCLED[ctx.n - 1] + '】<span class="sub">' + esc(ctx.tx.title) + "</span></div>" +
-      '<div class="res"><span class="o">' + (wrong ? wrong + "行ちがう" : "◯ 全部正解") + '</span><span class="sub">' + (wrong ? "赤い行がちがうところ。消してある数字があなたの答え。" : "") + "色が付いた行はこの取引で動いた行</span></div></div>" + marks + "</section>" +
+      '<div class="res"><span class="o">' + (wrong ? wrong + "行ちがう" : "◯ 全部正解") + '</span><span class="sub">' + (wrong ? "✕のところがちがう。赤い数字が正しい答え。" : "") + "色が付いた行はこの取引で動いた行</span></div></div>" + marks + "</section>" +
       grid +
       '<div class="cols2"><section class="box"><div class="lab">【この取引のポイント】</div><p class="ex">' + esc(ctx.tx.point) + "</p></section>" +
       '<section class="box"><div class="lab">【本で学んだこと】</div>' + (ctx.tx.book ? '<p class="quote">' + esc(ctx.tx.book) + "</p>" : "") +
@@ -640,14 +661,14 @@
     } else if (d.wrong) {
       side = '<div class="res"><span class="o">' + d.wrong.length + '行ちがう</span></div><p class="sub">赤い欄を直して、もう一度答え合わせ</p><div class="btns"><button class="btn" id="hintBtn">' + (d.hint ? "ヒントを閉じる" : "ヒントを見る") + '</button><button class="btn k" id="chk">答え合わせ</button></div>';
     } else {
-      side = '<p class="sub">動く行にだけ、取引のあとの金額を書く<br>空欄は「動かない」として答え合わせする</p><div class="btns"><button class="btn k" id="chk">答え合わせ</button></div>';
+      side = '<p class="sub">動く数字だけ、タップして上に書き直す<br>書かなかった数字は「動かない」として答え合わせする</p><div class="btns"><button class="btn k" id="chk">答え合わせ</button></div>';
     }
     var extra = "";
     if (ctx.n === 1 && p.intro) extra += '<div class="tnote"><span class="tl">' + periodName(p) + "のBS</span>" + esc(p.intro) + "</div>";
     if (t.term) extra += '<div class="tnote"><span class="tl">はじめて出る科目</span><b>' + esc(t.term.word) + "</b>：" + esc(t.term.text) + "</div>";
     if (d.hint && !d.solved) extra += '<div class="tnote"><span class="tl">ヒント</span>' + esc(t.hint) + "</div>";
     var tables = '<div class="g4 g4b">' + ["pl", "bs", "dcf", "icf"].map(function (tid) {
-      return '<section class="box tbx t-' + tid + '"><div class="lab">' + TNAME[tid] + "</div>" + inputTable(ctx, tid, { compact: true, ng: d.wrong, readonly: d.solved }) + "</section>";
+      return '<section class="box tbx t-' + tid + '"><div class="lab">' + TNAME[tid] + "</div>" + inputTable(ctx, tid, { compact: true, ng: d.wrong, readonly: d.solved, solved: d.solved }) + "</section>";
     }).join("") + "</div>";
     app.innerHTML = '<div class="wrap bt-sheet"><section class="box ban"><div class="ban-main">' + txBox(ctx) + extra + '</div><div class="ban-side' + (d.wrong || d.solved ? " ruled" : "") + '">' + side + "</div></section>" +
       (d.solved ? '<section class="box"><div class="lab">【この取引のポイント】</div><p class="ex">' + esc(t.point) + "</p></section>" : "") + tables + "</div>";
